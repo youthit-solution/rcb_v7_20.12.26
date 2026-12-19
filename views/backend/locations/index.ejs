@@ -1,0 +1,106 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.location'), activeRoute: 'admin.locations.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-map-marker-alt apl-title-ico"></i> <%= t('site.admin.location') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.location') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/locations" class="apl-tab <%= tab !== 'thana' ? 'active' : '' %>"><i class="fas fa-list"></i> <%= t('site.admin.districts') %></a>
+        <a href="/admin/locations?tab=thana" class="apl-tab <%= tab === 'thana' ? 'active' : '' %>"><i class="fas fa-map-pin"></i> <%= t('site.admin.thanas') %></a>
+        <a href="/admin/locations/create" class="apl-tab"><i class="fas fa-plus-circle"></i> <%= t('site.admin.add_district') %></a>
+        <a href="/admin/locations/create?type=thana" class="apl-tab"><i class="fas fa-plus-circle"></i> <%= t('site.admin.add_thana') %></a>
+    </div>
+    <a href="/admin/locations/create<%= tab === 'thana' ? '?type=thana' : '' %>" class="apl-addbtn"><i class="fas fa-plus-circle"></i> <%= tab === 'thana' ? t('site.admin.add_thana') : t('site.admin.add_district') %></a>
+</div>
+
+<div class="apl-card">
+    <div class="apl-filter-row">
+        <div class="apl-filters">
+            <label for="locLimit" class="apl-label"><%= t('site.admin.show') %></label>
+            <select id="locLimit" class="apl-entries-select">
+                <% for (const opt of [10, 25, 50, 100]) { %>
+                    <option value="<%= opt %>" <%= Number(filterLimit) === opt ? 'selected' : '' %>><%= opt %></option>
+                <% } %>
+            </select>
+            <span class="apl-label"><%= t('site.admin.entries') %></span>
+        </div>
+        <div class="apl-search-wrap">
+            <i class="fas fa-search"></i>
+            <input type="search" id="locSearch" class="apl-search-input" placeholder="<%= t('site.admin.search_by_name') %>" value="<%= filterSearch %>">
+        </div>
+    </div>
+
+    <div class="apl-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th><%= tab === 'thana' ? t('site.admin.thana_name_en') : t('site.admin.district_name_en') %></th>
+                    <th><%= tab === 'thana' ? t('site.admin.thana_name_bn') : t('site.admin.district_name_bn') %></th>
+                    <% if (tab === 'thana') { %><th><%= t('site.admin.district') %></th><% } %>
+                    <th><%= t('site.admin.status') %></th>
+                    <th><%= t('site.admin.action') %></th>
+                </tr>
+            </thead>
+            <tbody id="locTableBody">
+                <% if (locations.items.length) { %>
+                    <% locations.items.forEach((loc, idx) => { const parent = loc.parent_id ? store.locationsById.get(loc.parent_id) : null; %>
+                        <tr>
+                            <td><%= locations.firstItem + idx %></td>
+                            <td><div class="apl-pname"><%= loc.name %></div></td>
+                            <td class="apl-muted"><%= loc.name_bn || '—' %></td>
+                            <% if (tab === 'thana') { %><td class="apl-muted"><%= parent ? parent.name : '—' %></td><% } %>
+                            <td>
+                                <%- include('../partials/status-switch', {
+                                    statusResource: 'locations',
+                                    statusId: loc.id,
+                                    statusActive: Boolean(normalizeBool(loc.status)),
+                                }) %>
+                            </td>
+                            <td>
+                                <div class="apl-acts">
+                                    <a href="/admin/locations/<%= loc.id %>/edit" class="apl-act apl-act-edit" title="<%= t('site.admin.edit') %>">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"/><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z"/><path d="M16 5l3 3"/></svg>
+                                    </a>
+                                    <form method="POST" action="/admin/locations/<%= loc.id %>/delete" class="apl-act-form" data-confirm="<%= t('site.admin.delete_confirm') %>">
+                                        <button type="submit" class="apl-act apl-act-delete" title="<%= t('site.admin.delete') %>">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="6" class="apl-empty"><i class="fas fa-map-marker-alt"></i><p><%= t('site.admin.no_data') %></p></td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+    <div class="apl-foot">
+        <div id="locEntriesInfo"><p class="apl-info"><%= t('site.admin.showing') %> <span><%= locations.firstItem || 0 %></span> <%= t('site.admin.to') %> <span><%= locations.lastItem || 0 %></span> <%= t('site.admin.of') %> <span><%= locations.total %></span> <%= t('site.admin.entries') %></p></div>
+        <div id="locPaginationNav"><%- include('../partials/pagination', { paginator: locations }) %></div>
+    </div>
+</div>
+
+<script>
+adminLiveTable({
+    search: 'locSearch',
+    triggers: ['locLimit'],
+    staticParams: [['tab', '<%= tab %>']],
+    queryParams: [['search', 'locSearch']],
+    limit: 'locLimit',
+    pairs: [['#locTableBody', '#locTableBody'], ['#locPaginationNav', '#locPaginationNav'], ['#locEntriesInfo', '#locEntriesInfo']]
+});
+</script>
+
+<%- include('../partials/layout-end') %>

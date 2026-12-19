@@ -1,0 +1,138 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.news'), activeRoute: 'admin.news.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-newspaper apl-title-ico"></i> <%= t('site.admin.news') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.news') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/news" class="apl-tab active"><i class="fas fa-list"></i> <%= t('site.admin.manage_news') %></a>
+        <a href="/admin/news/create" class="apl-tab"><i class="fas fa-plus-circle"></i> <%= t('site.admin.add_news') %></a>
+    </div>
+    <div class="apl-tabs-actions">
+        <a href="/admin/news/create" class="apl-addbtn"><i class="fas fa-plus-circle"></i> <%= t('site.admin.add_news') %></a>
+    </div>
+</div>
+
+<div class="apl-card">
+    <div class="apl-filter-row">
+        <div class="apl-filters">
+            <label for="newsLimit" class="apl-label"><%= t('site.admin.show') %></label>
+            <select id="newsLimit" class="apl-entries-select">
+                <% for (const opt of [10, 25, 50, 100]) { %>
+                    <option value="<%= opt %>" <%= Number(filterLimit) === opt ? 'selected' : '' %>><%= opt %></option>
+                <% } %>
+            </select>
+            <span class="apl-label"><%= t('site.admin.entries') %></span>
+        </div>
+        <div class="apl-search-wrap">
+            <i class="fas fa-search"></i>
+            <input type="search" id="newsSearch" class="apl-search-input" placeholder="<%= t('site.admin.search_news') %>" value="<%= filterSearch %>">
+        </div>
+    </div>
+
+    <div class="apl-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th><%= t('site.admin.image') %></th>
+                    <th><%= t('site.admin.title') %></th>
+                    <th><%= t('site.admin.excerpt') %></th>
+                    <th><%= t('site.admin.published_at') %></th>
+                    <th><%= t('site.admin.action') %></th>
+                </tr>
+            </thead>
+            <tbody id="newsTableBody">
+                <% if (posts.items.length) { %>
+                    <% posts.items.forEach((post, idx) => { %>
+                        <tr>
+                            <td><%= posts.firstItem + idx %></td>
+                            <td>
+                                <% if (post.image) { %>
+                                    <img src="<%= normalizeAssetPath(post.image) %>" class="apl-news-thumb" alt="<%= post.title %>">
+                                <% } else { %>
+                                    <div class="apl-news-thumb apl-news-thumb-empty"><i class="fas fa-image"></i></div>
+                                <% } %>
+                            </td>
+                            <td class="apl-news-title">
+                                <div class="apl-pname"><%= post.title %></div>
+                                <% if (post.title_bn) { %>
+                                    <div class="apl-psub"><%= post.title_bn %></div>
+                                <% } %>
+                            </td>
+                            <td class="apl-muted">
+                                <div class="apl-excerpt"><%= strLimit(post.excerpt || String(post.content || '').replace(/<[^>]*>/g, ''), 90) || '—' %></div>
+                            </td>
+                            <td>
+                                <div class="apl-date-text"><%= post.published_at ? formatDate(post.published_at, 'd M Y', 'en') : '—' %></div>
+                                <div class="apl-time-text"><%= post.published_at ? formatDate(post.published_at, 'h:i A', 'en') : '' %></div>
+                            </td>
+                            <td>
+                                <div class="apl-acts">
+                                    <a href="/news/<%= encodeURIComponent(post.slug) %>" target="_blank" class="apl-act apl-act-view" title="<%= t('site.admin.view') %>">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M21 12c-2.4 4-5.4 6-9 6c-3.6 0-6.6-2-9-6c2.4-4 5.4-6 9-6c3.6 0 6.6 2 9 6"/></svg>
+                                    </a>
+                                    <a href="/admin/news/<%= post.id %>/edit" class="apl-act apl-act-edit" title="<%= t('site.admin.edit') %>">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"/><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z"/><path d="M16 5l3 3"/></svg>
+                                    </a>
+                                    <form method="POST" action="/admin/news/<%= post.id %>/delete" class="apl-act-form" data-confirm="<%= t('site.admin.delete_confirm') %>">
+                                        <button type="submit" class="apl-act apl-act-delete" title="<%= t('site.admin.delete') %>">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="6" class="apl-empty">
+                            <i class="fas fa-newspaper"></i>
+                            <p><%= t('site.admin.no_news') %></p>
+                        </td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="apl-foot">
+        <div id="newsEntriesInfo">
+            <p class="apl-info">
+                <%= t('site.admin.showing') %>
+                <span><%= posts.firstItem || 0 %></span>
+                <%= t('site.admin.to') %>
+                <span><%= posts.lastItem || 0 %></span>
+                <%= t('site.admin.of') %>
+                <span><%= posts.total %></span>
+                <%= t('site.admin.entries') %>
+            </p>
+        </div>
+        <div id="newsPaginationNav">
+            <%- include('../partials/pagination', { paginator: posts }) %>
+        </div>
+    </div>
+</div>
+
+<script>
+adminLiveTable({
+    search: 'newsSearch',
+    triggers: ['newsLimit'],
+    queryParams: [['search', 'newsSearch']],
+    limit: 'newsLimit',
+    pairs: [
+        ['#newsTableBody', '#newsTableBody'],
+        ['#newsPaginationNav', '#newsPaginationNav'],
+        ['#newsEntriesInfo', '#newsEntriesInfo']
+    ]
+});
+</script>
+
+<%- include('../partials/layout-end') %>

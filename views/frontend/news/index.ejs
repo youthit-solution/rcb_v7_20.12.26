@@ -1,0 +1,40 @@
+<%- include('../../partials/header', { pageTitle: t('site.news.title'), ogImage: (posts.items && posts.items[0] && posts.items[0].image) ? asset(posts.items[0].image) : undefined }) %>
+    <div class="container">
+        <div class="page-head">
+            <h1><%= t('site.news.title') %></h1>
+            <p><%= t('site.news.subtitle') %></p>
+        </div>
+
+        <div class="news-grid">
+            <% if (posts.items.length > 0) { %>
+                <% for (const post of posts.items) {
+                    const nTitle = locale === 'bn' && post.title_bn ? post.title_bn : post.title;
+                    const nExcerpt = locale === 'bn' && post.excerpt_bn ? post.excerpt_bn : post.excerpt;
+                %>
+                    <a href="/news/detail/<%= encodeURIComponent(post.slug) %>" class="news-card">
+                        <div class="news-thumb">
+                            <% if (post.image) { %>
+                                <img src="<%= asset(post.image) %>" alt="<%= nTitle %>" loading="lazy">
+                            <% } else { %>
+                                <div class="news-thumb-placeholder">📰</div>
+                            <% } %>
+                            <span class="news-date-pill">📅 <%= formatDate(post.published_at, 'd M Y') %></span>
+                        </div>
+                        <div class="news-body">
+                            <h3><%= nTitle %></h3>
+                            <p><%= strLimit(nExcerpt, 120) %></p>
+                            <div class="news-foot">
+                                <span><%= t('site.read_more') %></span>
+                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                            </div>
+                        </div>
+                    </a>
+                <% } %>
+            <% } else { %>
+                <div class="card"><p class="muted"><%= t('site.no_news') %></p></div>
+            <% } %>
+        </div>
+
+        <%- include('../partials/pagination', { paginator: posts }) %>
+    </div>
+<%- include('../../partials/footer') %>

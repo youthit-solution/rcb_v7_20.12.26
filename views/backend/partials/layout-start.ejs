@@ -1,0 +1,235 @@
+<%
+  const _title = typeof pageTitle !== 'undefined' && pageTitle ? pageTitle : t('site.admin.dashboard');
+  const _route = typeof activeRoute !== 'undefined' ? activeRoute : '';
+  const isRoute = (prefix) => _route === prefix || _route.startsWith(prefix + '.');
+  const _adminUser = typeof adminUser !== 'undefined' && adminUser ? adminUser : { name: 'Super Admin', role: 'Super Admin', avatar: null, isSuperAdmin: true };
+  const _visitorsToday = typeof visitorsToday !== 'undefined' ? Number(visitorsToday) : 0;
+  const _visitorsTotal = typeof visitorsTotal !== 'undefined' ? Number(visitorsTotal) : 0;
+  const _hasLiveMatch = typeof hasLiveMatch !== 'undefined' ? Boolean(hasLiveMatch) : store.matches.some((m) => m.status === 'live');
+  const _applicationsCount = typeof applicationsCount !== 'undefined' ? Number(applicationsCount) : store.playerApplications.length;
+  const _flash = typeof flash !== 'undefined' && flash ? flash : {};
+  const _numFmt = (n) => Number(n || 0).toLocaleString('en-US');
+%>
+<!DOCTYPE html>
+<html lang="<%= locale %>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title><%= _title %> - <%= t('site.admin.panel') %></title>
+    <meta name="description" content="<%= typeof metaDescription !== 'undefined' && metaDescription ? metaDescription : t('site.admin.panel') + ' - RCB Cricket Club Admin Panel' %>">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="canonical" href="<%= baseUrl %><%= currentPath %>">
+    <link rel="icon" type="image/png" href="<%= asset((typeof siteConfig !== 'undefined' && siteConfig ? siteConfig.favicon : null) || 'images/favicon.png') %>">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Figtree:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="<%= asset('css/app.css') %>?v=<%= cssVersion %>">
+    <link rel="stylesheet" href="<%= asset('css/admin-fixes.css') %>?v=<%= typeof adminFixesCssVersion !== 'undefined' ? adminFixesCssVersion : cssVersion %>">
+    <script src="<%= asset('js/admin-table.js') %>?v=<%= typeof adminTableJsVersion !== 'undefined' ? adminTableJsVersion : jsVersion %>"></script>
+</head>
+<body class="admin-body">
+    <div class="admin-shell" id="adminShell">
+        <aside class="admin-sidebar" id="adminSidebar">
+            <div class="admin-brand">
+                <a href="/admin">
+                    <img src="<%= asset('images/logo2.png') %>" alt="RCB">
+                    <div>
+                        <span class="admin-brand-name">RCB <span><%= t('site.admin.dashboard') %></span></span>
+                        <span class="admin-brand-sub"><%= t('site.admin.panel') %></span>
+                    </div>
+                </a>
+                <button class="admin-close" onclick="closeSidebar()" aria-label="Close">&times;</button>
+            </div>
+            <nav class="admin-nav">
+                <a href="/admin" class="<%= isRoute('admin.dashboard') ? 'active' : '' %>">
+                    <span class="admin-ico"><i class="fas fa-tachometer-alt"></i></span> <span class="admin-nav-text"><%= t('site.admin.dashboard') %></span>
+                </a>
+
+                <a href="/admin/locations" class="<%= isRoute('admin.locations') ? 'active' : '' %>">
+                    <span class="admin-ico"><i class="fas fa-map-marker-alt"></i></span> <span class="admin-nav-text"><%= t('site.admin.location') %></span>
+                </a>
+
+                <div class="admin-dd" id="ddUsers">
+                    <button type="button" class="admin-dd-toggle <%= (isRoute('admin.users') || isRoute('admin.roles') || isRoute('admin.permissions')) ? 'open' : '' %>" onclick="toggleDropdown('ddUsers')">
+                        <span class="admin-dd-left">
+                            <span class="admin-ico"><i class="fas fa-users"></i></span> <span class="admin-nav-text"><%= t('site.admin.users_and_permissions') %></span>
+                        </span>
+                        <i class="fas fa-chevron-down admin-dd-icon"></i>
+                    </button>
+                    <div class="admin-dd-menu <%= (isRoute('admin.users') || isRoute('admin.roles') || isRoute('admin.permissions')) ? '' : 'hidden' %>">
+                        <a href="/admin/users" class="<%= isRoute('admin.users') ? 'active' : '' %>">
+                            <span class="admin-ico"><i class="fas fa-user"></i></span> <span class="admin-nav-text"><%= t('site.admin.users') %></span>
+                        </a>
+                        <% if (_adminUser.isSuperAdmin) { %>
+                            <a href="/admin/roles" class="<%= isRoute('admin.roles') ? 'active' : '' %>">
+                                <span class="admin-ico"><i class="fas fa-user-tag"></i></span> <span class="admin-nav-text"><%= t('site.admin.roles') %></span>
+                            </a>
+                            <a href="/admin/permissions" class="<%= isRoute('admin.permissions') ? 'active' : '' %>">
+                                <span class="admin-ico"><i class="fas fa-key"></i></span> <span class="admin-nav-text"><%= t('site.admin.permissions') %></span>
+                            </a>
+                        <% } %>
+                    </div>
+                </div>
+
+                <span class="admin-nav-label"><%= t('site.admin.group_cricket') %></span>
+                <a href="/admin/players" class="<%= isRoute('admin.players') ? 'active' : '' %>">
+                    <span class="admin-ico"><i class="fas fa-user-circle"></i></span> <span class="admin-nav-text"><%= t('site.admin.player') %></span>
+                </a>
+                <a href="/admin/teams" class="<%= isRoute('admin.teams') ? 'active' : '' %>">
+                    <span class="admin-ico"><i class="fas fa-shield-alt"></i></span> <span class="admin-nav-text"><%= t('site.admin.team') %></span>
+                </a>
+                <a href="/admin/tournaments" class="<%= isRoute('admin.tournaments') ? 'active' : '' %>">
+                    <span class="admin-ico"><i class="fas fa-trophy"></i></span> <span class="admin-nav-text"><%= t('site.admin.tournament') %></span>
+                </a>
+                <a href="/admin/matches" class="<%= isRoute('admin.matches') ? 'active' : '' %>">
+                    <span class="admin-ico"><i class="fas fa-calendar-alt"></i></span> <span class="admin-nav-text"><%= t('site.admin.match') %></span>
+                </a>
+                <a href="/admin/squads" class="<%= isRoute('admin.squads') ? 'active' : '' %>">
+                    <span class="admin-ico"><i class="fas fa-users-viewfinder"></i></span> <span class="admin-nav-text"><%= t('site.admin.squad') %></span>
+                </a>
+                <a href="/admin/scoreboards" class="<%= isRoute('admin.scoreboards') ? 'active' : '' %>">
+                    <span class="admin-ico"><i class="fas fa-chart-line"></i></span> <span class="admin-nav-text"><%= t('site.admin.scoreboard') %></span>
+                </a>
+                <a href="/admin/live-scoring" class="<%= isRoute('admin.live_scoring') ? 'active' : '' %>">
+                    <span class="admin-ico"><i class="fas fa-broadcast-tower"></i></span> <span class="admin-nav-text"><%= t('site.live_score.admin_title') %></span>
+                    <% if (_hasLiveMatch) { %>
+                        <span class="admin-nav-live"><span><%= t('site.live_score.live') %></span></span>
+                    <% } %>
+                </a>
+
+                <span class="admin-nav-label"><%= t('site.admin.group_content') %></span>
+                <a href="/admin/gallery" class="<%= isRoute('admin.gallery') ? 'active' : '' %>">
+                    <span class="admin-ico"><i class="fas fa-images"></i></span> <span class="admin-nav-text"><%= t('site.admin.gallery') %></span>
+                </a>
+                <a href="/admin/news" class="<%= isRoute('admin.news') ? 'active' : '' %>">
+                    <span class="admin-ico"><i class="fas fa-newspaper"></i></span> <span class="admin-nav-text"><%= t('site.admin.news') %></span>
+                </a>
+
+                <span class="admin-nav-label"><%= t('site.admin.group_static') %></span>
+                <a href="/admin/pages/about" class="<%= isRoute('admin.pages.about') ? 'active' : '' %>">
+                    <span class="admin-ico"><i class="fas fa-info-circle"></i></span> <span class="admin-nav-text"><%= t('site.admin.about_page') %></span>
+                </a>
+                <a href="/admin/pages/contact" class="<%= isRoute('admin.pages.contact') ? 'active' : '' %>">
+                    <span class="admin-ico"><i class="fas fa-envelope"></i></span> <span class="admin-nav-text"><%= t('site.admin.contact_page') %></span>
+                </a>
+                <a href="/admin/applications" class="<%= isRoute('admin.applications') ? 'active' : '' %>">
+                    <span class="admin-ico"><i class="fas fa-user-plus"></i></span> <span class="admin-nav-text"><%= t('site.admin.applications') %></span>
+                    <% if (_applicationsCount) { %>
+                        <span class="admin-nav-badge"><%= _applicationsCount %></span>
+                    <% } %>
+                </a>
+                <a href="/admin/sponsors" class="<%= isRoute('admin.sponsors') ? 'active' : '' %>">
+                    <span class="admin-ico"><i class="fas fa-handshake"></i></span> <span class="admin-nav-text"><%= t('site.admin.sponsors') %></span>
+                </a>
+                <a href="/admin/faqs" class="<%= isRoute('admin.faqs') ? 'active' : '' %>">
+                    <span class="admin-ico"><i class="fas fa-question-circle"></i></span> <span class="admin-nav-text"><%= t('site.admin.faq') %></span>
+                </a>
+
+                <span class="admin-nav-label"><%= t('site.admin.settings') %></span>
+                <div class="admin-dd" id="ddSettings">
+                    <button type="button" class="admin-dd-toggle <%= (isRoute('admin.settings') || isRoute('admin.role_icons') || isRoute('admin.sliders')) ? 'open' : '' %>" onclick="toggleDropdown('ddSettings')">
+                        <span class="admin-dd-left">
+                            <span class="admin-ico"><i class="fas fa-cog"></i></span> <span class="admin-nav-text"><%= t('site.admin.settings') %></span>
+                        </span>
+                        <i class="fas fa-chevron-down admin-dd-icon"></i>
+                    </button>
+                    <div class="admin-dd-menu <%= (isRoute('admin.settings') || isRoute('admin.role_icons') || isRoute('admin.sliders')) ? '' : 'hidden' %>">
+                        <a href="/admin/role-icons" class="<%= isRoute('admin.role_icons') ? 'active' : '' %>">
+                            <span class="admin-ico"><i class="fas fa-icons"></i></span> <span class="admin-nav-text"><%= t('site.admin.role_icon') %></span>
+                        </a>
+                        <a href="/admin/sliders" class="<%= isRoute('admin.sliders') ? 'active' : '' %>">
+                            <span class="admin-ico"><i class="fas fa-image"></i></span> <span class="admin-nav-text"><%= t('site.admin.slider') %></span>
+                        </a>
+                        <a href="/admin/settings" class="<%= isRoute('admin.settings') ? 'active' : '' %>">
+                            <span class="admin-ico"><i class="fas fa-globe"></i></span> <span class="admin-nav-text"><%= t('site.admin.site_settings') %></span>
+                        </a>
+                    </div>
+                </div>
+            </nav>
+            <div class="admin-sidebar-footer">
+                <form method="POST" action="/admin/logout">
+                    <button type="submit"><span class="admin-ico"><i class="fas fa-sign-out-alt"></i></span> <span class="admin-nav-text"><%= t('site.admin.logout') %></span></button>
+                </form>
+            </div>
+        </aside>
+        <div class="admin-sidebar-backdrop" id="adminBackdrop" onclick="closeSidebar()"></div>
+
+        <div class="admin-wrapper">
+            <header class="admin-topbar" id="adminTopbar">
+                <div class="admin-topbar-left">
+                    <button class="admin-burger" id="adminBurger" onclick="toggleSidebar()" aria-label="Toggle Sidebar">
+                        <span class="burger-icon">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </span>
+                    </button>
+                    <span class="admin-topbar-title"><%= _title %></span>
+                </div>
+
+                <div class="admin-topbar-stats">
+                    <div class="stat-badge" title="<%= t('site.admin.visitors_today') %>">
+                        <span class="admin-ico"><i class="fas fa-user"></i></span>
+                        <span class="stat-badge-label"><%= t('site.admin.today') %></span>
+                        <strong><%= _numFmt(_visitorsToday) %></strong>
+                    </div>
+                    <div class="stat-badge" title="<%= t('site.admin.visitors_total') %>">
+                        <span class="admin-ico"><i class="fas fa-users"></i></span>
+                        <span class="stat-badge-label"><%= t('site.admin.total') %></span>
+                        <strong><%= _numFmt(_visitorsTotal) %></strong>
+                    </div>
+                </div>
+
+                <div class="admin-topbar-right">
+                    <a href="/" target="_blank" class="visit-btn">
+                        <i class="fas fa-globe"></i>
+                        <span><%= t('site.admin.visit_site') %></span>
+                    </a>
+                    <div class="admin-profile" id="adminProfile">
+                        <button type="button" class="admin-profile-trigger" aria-expanded="false" aria-controls="adminProfileMenu">
+                            <span class="admin-profile-name"><%= _adminUser.name %></span>
+                            <% if (_adminUser.avatar) { %>
+                                <span class="admin-avatar"><img src="<%= asset(_adminUser.avatar) %>" alt="<%= _adminUser.name %>"></span>
+                            <% } else { %>
+                                <span class="admin-avatar"><%= String(_adminUser.name || 'A').slice(0, 1).toUpperCase() %></span>
+                            <% } %>
+                            <i class="fas fa-chevron-down admin-profile-chevron" aria-hidden="true"></i>
+                        </button>
+                        <div class="profile-dropdown" id="adminProfileMenu">
+                            <div class="pd-head">
+                                <div class="pd-name"><%= _adminUser.name %></div>
+                                <div class="pd-role"><%= _adminUser.role %></div>
+                            </div>
+                            <a href="/admin/users"><span class="admin-ico"><i class="fas fa-user-gear"></i></span> <%= t('site.admin.user_settings') %></a>
+                            <a href="/admin/settings"><span class="admin-ico"><i class="fas fa-cog"></i></span> <%= t('site.admin.settings') %></a>
+                            <a href="/admin/logout" class="logout-link" onclick="event.preventDefault(); document.getElementById('logoutFormTop').submit();"><span class="admin-ico"><i class="fas fa-sign-out-alt"></i></span> <%= t('site.admin.logout') %></a>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="admin-main">
+                <% if (_flash.success) { %>
+                    <div class="admin-flash" id="adminFlash"><i class="fas fa-check-circle"></i> <%= _flash.success %> <button type="button" class="admin-flash-close" id="adminFlashClose">&times;</button></div>
+                    <script>
+                        (function () {
+                            var flash = document.getElementById('adminFlash');
+                            if (!flash) return;
+                            var timer = setTimeout(dismissFlash, 4000);
+                            function dismissFlash() {
+                                clearTimeout(timer);
+                                flash.style.transition = 'opacity .3s ease, transform .3s ease';
+                                flash.style.opacity = '0';
+                                flash.style.transform = 'translateY(-6px)';
+                                setTimeout(function () { flash.remove(); }, 300);
+                            }
+                            document.getElementById('adminFlashClose').addEventListener('click', dismissFlash);
+                        })();
+                    </script>
+                <% } %>
+                <% if (_flash.error) { %>
+                    <div class="admin-flash" id="adminFlashErr" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;"><i class="fas fa-exclamation-circle"></i> <%= _flash.error %> <button type="button" class="admin-flash-close" id="adminFlashErrClose">&times;</button></div>
+                <% } %>
+                <div class="admin-content">

@@ -1,0 +1,262 @@
+<%- include('./partials/layout-start', { pageTitle: t('site.admin.dashboard'), activeRoute: 'admin.dashboard' }) %>
+<%
+  const _numFmt = (n) => Number(n || 0).toLocaleString('en-US');
+  const todayFormatted = new Date().toLocaleDateString(locale === 'bn' ? 'bn-BD' : 'en-US', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+%>
+
+<div class="dash-head">
+    <div>
+        <h1><%= t('site.admin.dashboard') %></h1>
+        <p><%= t('site.admin.welcome_text') %></p>
+    </div>
+    <div class="dash-date">
+        <span class="admin-ico"><i class="fas fa-calendar-alt"></i></span>
+        <span><%= todayFormatted %></span>
+    </div>
+</div>
+
+<div class="stat-cards">
+    <a href="/admin/players" class="stat-card teal">
+        <div class="sc-top">
+            <div>
+                <p class="sc-label"><%= t('site.admin.total_players') %></p>
+                <p class="sc-num"><%= _numFmt(playersCount) %></p>
+            </div>
+            <div class="icon-bg"><span class="admin-ico"><i class="fas fa-users"></i></span></div>
+        </div>
+        <div class="glow"></div>
+    </a>
+    <a href="/admin/teams" class="stat-card blue">
+        <div class="sc-top">
+            <div>
+                <p class="sc-label"><%= t('site.admin.total_teams') %></p>
+                <p class="sc-num"><%= _numFmt(teamsCount) %></p>
+            </div>
+            <div class="icon-bg"><span class="admin-ico"><i class="fas fa-shield-alt"></i></span></div>
+        </div>
+        <div class="glow"></div>
+    </a>
+    <a href="/admin/matches" class="stat-card purple">
+        <div class="sc-top">
+            <div>
+                <p class="sc-label"><%= t('site.admin.total_matches') %></p>
+                <p class="sc-num"><%= _numFmt(matchesCount) %></p>
+            </div>
+            <div class="icon-bg"><span class="admin-ico"><i class="fas fa-calendar-alt"></i></span></div>
+        </div>
+        <div class="glow"></div>
+    </a>
+    <a href="/admin/news" class="stat-card orange">
+        <div class="sc-top">
+            <div>
+                <p class="sc-label"><%= t('site.admin.total_news') %></p>
+                <p class="sc-num"><%= _numFmt(newsCount) %></p>
+            </div>
+            <div class="icon-bg"><span class="admin-ico"><i class="fas fa-newspaper"></i></span></div>
+        </div>
+        <div class="glow"></div>
+    </a>
+</div>
+
+<div class="dash-mid">
+    <div class="dash-card dash-card-pad">
+        <h3 class="dash-card-title"><span class="admin-ico"><i class="fas fa-chart-pie"></i></span><%= t('site.admin.match_statistics') %></h3>
+        <div class="ms-grid">
+            <div class="ms-box green">
+                <span class="num"><%= stats.completed %></span>
+                <span class="lbl"><%= t('site.admin.completed') %></span>
+            </div>
+            <div class="ms-box yellow">
+                <span class="num"><%= stats.upcoming %></span>
+                <span class="lbl"><%= t('site.admin.upcoming') %></span>
+            </div>
+            <div class="ms-box red">
+                <span class="num"><%= stats.live %></span>
+                <span class="lbl"><%= t('site.admin.live') %></span>
+            </div>
+            <div class="ms-box gray">
+                <span class="num"><%= stats.abandoned %></span>
+                <span class="lbl"><%= t('site.admin.abandoned') %></span>
+            </div>
+            <div class="ms-box blue">
+                <span class="num"><%= stats.total %></span>
+                <span class="lbl"><%= t('site.admin.total') %></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="dash-card dash-card-pad">
+        <h3 class="dash-card-title"><span class="admin-ico"><i class="fas fa-bolt"></i></span><%= t('site.admin.quick_actions') %></h3>
+        <div class="qa-grid">
+            <a href="/admin/players/create" class="qa-tile teal">
+                <span class="admin-ico"><i class="fas fa-user-plus"></i></span>
+                <span class="lbl"><%= t('site.admin.add_player') %></span>
+            </a>
+            <a href="/admin/teams/create" class="qa-tile blue">
+                <span class="admin-ico"><i class="fas fa-plus-circle"></i></span>
+                <span class="lbl"><%= t('site.admin.add_team') %></span>
+            </a>
+            <a href="/admin/matches/create" class="qa-tile green">
+                <span class="admin-ico"><i class="fas fa-calendar-plus"></i></span>
+                <span class="lbl"><%= t('site.admin.schedule_match') %></span>
+            </a>
+            <a href="/admin/news/create" class="qa-tile purple">
+                <span class="admin-ico"><i class="fas fa-edit"></i></span>
+                <span class="lbl"><%= t('site.admin.add_news') %></span>
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="dash-card" style="margin-bottom: 1.5rem;">
+    <div class="rm-head">
+        <h3>
+            <span class="admin-ico"><i class="fas fa-history"></i></span>
+            <%= t('site.admin.recent_matches') %>
+            <span class="count-chip"><%= recentMatches.length %> <%= t('site.admin.matches') %></span>
+        </h3>
+        <a href="/admin/matches"><%= t('site.view_all') %> <i class="fas fa-arrow-right" style="font-size:.6rem;"></i></a>
+    </div>
+    <% if (recentMatches.length === 0) { %>
+        <div class="rm-empty">
+            <div class="rm-empty-ico"><i class="fas fa-calendar-alt"></i></div>
+            <p><%= t('site.no_matches') %></p>
+            <a href="/admin/matches/create" style="color:#1d4ed8;font-size:.85rem;text-decoration:none;font-weight:500;"><%= t('site.admin.add_match') %></a>
+        </div>
+    <% } else { %>
+        <div class="rm-list">
+            <% for (const item of recentMatches) {
+              const match = item.match;
+              const oppName = item.oppName;
+              const oppLogo = item.oppLogo;
+              const oppSlug = item.oppSlug;
+            %>
+                <div class="rm-row">
+                    <div style="display:flex;flex-direction:column;gap:.5rem;">
+                        <div class="rm-meta">
+                            <span class="rm-id">#<%= match.match_number ?? match.id %></span>
+                            <span class="rm-date"><i class="far fa-calendar-alt"></i> <%= match.match_date ? formatDate(match.match_date, 'd M Y') : 'TBD' %></span>
+                            <% if (match.venue) { %>
+                                <span class="rm-venue"><i class="fas fa-map-pin"></i> <%= strLimit(match.venue, 20) %></span>
+                            <% } %>
+                        </div>
+                        <div class="rm-teams">
+                            <div class="rm-team">
+                                <img src="<%= store.getRcbLogoUrl() %>" alt="RCB">
+                                <a href="/teams" target="_blank">Real Challenger Boys</a>
+                            </div>
+                            <span class="rm-vs">VS</span>
+                            <div class="rm-team">
+                                <% if (oppLogo) { %>
+                                    <img src="<%= oppLogo %>" alt="<%= oppName %>">
+                                <% } else { %>
+                                    <span class="rm-fallback"><%= String(oppName || '').slice(0, 2).toUpperCase() %></span>
+                                <% } %>
+                                <% if (oppSlug) { %>
+                                    <a href="/teams/profile/<%= encodeURIComponent(oppSlug) %>" target="_blank" title="<%= oppName %>"><%= oppName %></a>
+                                <% } else { %>
+                                    <a href="#" onclick="return false;" title="<%= oppName %>"><%= oppName %></a>
+                                <% } %>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="rm-side">
+                        <div class="rm-score">
+                            <div class="val"><%= match.rcb_score || '-' %> <small>-</small> <%= match.opponent_score || '-' %></div>
+                            <div class="ov"><%= match.rcb_overs ? '(' + match.rcb_overs + ' ov)' : '' %> <%= match.opponent_overs ? '(' + match.opponent_overs + ' ov)' : '' %></div>
+                        </div>
+                        <div class="rm-status">
+                            <span class="rm-badge <%= match.status %>">
+                                <span class="status-dot <%= match.status %>"></span>
+                                <%= t('site.' + match.status) %>
+                            </span>
+                            <% if (match.result_text) { %>
+                                <span class="rm-result" title="<%= match.result_text %>"><%= strLimit(match.result_text, 25) %></span>
+                            <% } %>
+                        </div>
+                        <div class="rm-actions">
+                            <% if (match.status === 'live' || match.status === 'upcoming') { %>
+                                <a href="/admin/live-scoring/<%= match.id %>" class="rm-act" title="<%= t('site.live_score.admin_title') %>" style="color:#dc2626;border-color:#fecaca;background:#fef2f2;">
+                                    <i class="fas fa-broadcast-tower"></i>
+                                </a>
+                            <% } %>
+                            <a href="/admin/matches/<%= match.id %>/edit" class="rm-act" title="<%= t('site.admin.edit') %>">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="/admin/scoreboards/<%= match.id %>/edit?team=summary" class="rm-act rm-act-score" title="<%= t('site.admin.match_result') %>">
+                                <i class="fas fa-chart-line"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            <% } %>
+        </div>
+    <% } %>
+</div>
+
+<div class="dash-bottom">
+    <div class="dash-card">
+        <div class="rm-head" style="background:linear-gradient(90deg, rgba(249,250,251,.8), #fff);">
+            <h3>
+                <span class="admin-ico" style="color:#f97316;"><i class="fas fa-newspaper"></i></span>
+                <%= t('site.admin.recent_news') %>
+            </h3>
+            <a href="/admin/news"><%= t('site.view_all') %> <i class="fas fa-arrow-right" style="font-size:.6rem;"></i></a>
+        </div>
+        <div class="rm-list">
+            <% if (recentNews.length === 0) { %>
+                <div class="rn-empty"><i class="fas fa-newspaper" style="font-size:1.4rem;display:block;margin-bottom:.5rem;color:#d1d5db;"></i><%= t('site.admin.no_news') %></div>
+            <% } else { %>
+                <% for (const news of recentNews) {
+                  const nTitle = locale === 'bn' && news.title_bn ? news.title_bn : news.title;
+                %>
+                    <div class="rn-row">
+                        <div style="flex:1;min-width:0;">
+                            <p class="t" title="<%= nTitle %>"><%= nTitle %></p>
+                            <p class="d"><i class="far fa-clock"></i> <%= news.published_at ? formatDate(news.published_at, 'd M Y, h:i A') : '' %></p>
+                        </div>
+                        <span class="rn-chip"><%= t('site.admin.active') %></span>
+                    </div>
+                <% } %>
+            <% } %>
+        </div>
+    </div>
+
+    <div class="dash-card">
+        <div class="rm-head" style="background:linear-gradient(90deg, rgba(249,250,251,.8), #fff);">
+            <h3>
+                <span class="admin-ico"><i class="fas fa-user-plus"></i></span>
+                <%= t('site.admin.recent_players') %>
+            </h3>
+            <a href="/admin/players"><%= t('site.view_all') %> <i class="fas fa-arrow-right" style="font-size:.6rem;"></i></a>
+        </div>
+        <div class="rm-list">
+            <% if (recentPlayers.length === 0) { %>
+                <div class="rn-empty"><i class="fas fa-users" style="font-size:1.4rem;display:block;margin-bottom:.5rem;color:#d1d5db;"></i><%= t('site.admin.no_players') %></div>
+            <% } else { %>
+                <% for (const player of recentPlayers) {
+                  const pName = store.getPlayerDisplayName(player, locale);
+                  const pRole = store.getPlayerDisplayRole(player, locale);
+                %>
+                    <div class="rp-row">
+                        <div class="rp-left">
+                            <span class="rp-init"><%= String(player.name || '').slice(0, 1).toUpperCase() %></span>
+                            <div style="min-width:0;">
+                                <p class="t" title="<%= pName %>"><%= pName %></p>
+                                <p class="d"><%= pRole %></p>
+                            </div>
+                        </div>
+                        <span class="rp-chip"><i class="fas fa-check-circle" style="font-size:.55rem;margin-right:.2rem;"></i><%= t('site.admin.active') %></span>
+                    </div>
+                <% } %>
+            <% } %>
+        </div>
+    </div>
+</div>
+
+<%- include('./partials/layout-end') %>

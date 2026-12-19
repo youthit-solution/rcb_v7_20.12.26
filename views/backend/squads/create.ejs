@@ -1,0 +1,418 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.add_squad'), activeRoute: 'admin.squads.create' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-users-viewfinder apl-title-ico"></i> <%= t('site.admin.add_squad') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li><a class="apl-crumb-link" href="/admin/squads"><%= t('site.admin.squad') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.add_squad') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/squads" class="apl-tab">
+            <i class="fas fa-list"></i> <%= t('site.admin.manage_squads') %>
+        </a>
+        <a href="/admin/squads/create" class="apl-tab active">
+            <i class="fas fa-plus-circle"></i> <%= t('site.admin.add_squad') %>
+        </a>
+    </div>
+</div>
+
+<form method="POST" action="/admin/squads" class="apf-card" id="sqdCreateForm">
+    <input type="hidden" name="match_id" id="sqdMatchId" value="">
+
+    <div class="apf-row apf-row-3">
+        <div class="apf-group">
+            <label><%= t('site.admin.tournament') %> <span class="apf-required">*</span></label>
+            <select id="sqdTournamentSelect">
+                <option value="">-- Select Tournament --</option>
+                <% for (const tr of tournaments) { %>
+                    <option value="<%= tr.id %>"><%= tr.name %></option>
+                <% } %>
+            </select>
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.match') %> <span class="apf-required">*</span></label>
+            <select id="sqdMatchSelect" disabled>
+                <option value="">-- Select Match --</option>
+            </select>
+            <p class="apf-hint" id="sqdCompleteHint" style="display:none;">Both teams already have squads. <a id="sqdEditLink" href="#">Edit Squad</a></p>
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.team') %> <span class="apf-required">*</span></label>
+            <select id="sqdTeamSelect" disabled>
+                <option value="">-- Select Team --</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="apf-group" style="margin-top: 1rem;">
+        <label class="sqd-create-label">
+            <span><%= t('site.admin.players') %> <span class="apf-required">*</span></span>
+            <span class="sqd-live-badge" id="sqdLiveCount">0/11</span>
+        </label>
+        <div class="apf-ms" id="sqdPlayerMs">
+            <div class="apf-ms-control" id="sqdMsControl">
+                <div class="apf-ms-selected" id="sqdMsSelected"></div>
+                <span class="apf-ms-placeholder" id="sqdMsPlaceholder">Select a team first</span>
+                <i class="fas fa-chevron-down apf-ms-arrow"></i>
+            </div>
+            <div class="apf-ms-dropdown" id="sqdMsDropdown">
+                <input type="text" class="apf-ms-search" id="sqdMsSearch" placeholder="<%= t('site.admin.search_players') %>..." autocomplete="off">
+                <div class="apf-ms-options" id="sqdMsOptions"></div>
+            </div>
+            <div class="apf-ms-hidden" id="sqdMsHidden"></div>
+        </div>
+        <p class="apf-hint" id="sqdPlayerCount">Select a team to load its players</p>
+    </div>
+
+    <div class="apf-group sqd-extra-group" id="sqdExtraRow" style="margin-top: 1rem; display:none;">
+        <label class="sqd-create-label">
+            <span>12th, 13th, 14th Man <span class="apf-optional">(maximum 3)</span></span>
+            <span class="sqd-live-badge" id="sqdExtraLiveCount">0/3</span>
+        </label>
+        <div class="apf-ms" id="sqdExtraMs">
+            <div class="apf-ms-control" id="sqdExtraControl">
+                <div class="apf-ms-selected" id="sqdExtraSelected"></div>
+                <span class="apf-ms-placeholder" id="sqdExtraPlaceholder">Select extra players</span>
+                <i class="fas fa-chevron-down apf-ms-arrow"></i>
+            </div>
+            <div class="apf-ms-dropdown" id="sqdExtraDropdown">
+                <input type="text" class="apf-ms-search" id="sqdExtraSearch" placeholder="Search players..." autocomplete="off">
+                <div class="apf-ms-options" id="sqdExtraOptions"></div>
+            </div>
+            <div class="apf-ms-hidden" id="sqdExtraHidden"></div>
+        </div>
+    </div>
+
+    <div class="apf-actions">
+        <a href="/admin/squads" class="apf-cancel"><i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %></a>
+        <button type="submit" class="apf-submit"><i class="fas fa-save"></i> <%= t('site.admin.save') %></button>
+    </div>
+</form>
+
+<script>
+(function () {
+    var tournamentMatches = <%- JSON.stringify(tournamentMatches) %>;
+    var playersByTeam = <%- JSON.stringify(playersByTeam) %>;
+    var rcbTeam = <%- JSON.stringify(rcbTeam ? { id: rcbTeam.id, name: rcbTeam.name } : null) %>;
+
+    var trnSelect = document.getElementById('sqdTournamentSelect');
+    var matchSelect = document.getElementById('sqdMatchSelect');
+    var teamSelect = document.getElementById('sqdTeamSelect');
+    var matchIdInput = document.getElementById('sqdMatchId');
+
+    var playerMs = document.getElementById('sqdPlayerMs');
+    var msControl = document.getElementById('sqdMsControl');
+    var msDropdown = document.getElementById('sqdMsDropdown');
+    var msSearch = document.getElementById('sqdMsSearch');
+    var msOptions = document.getElementById('sqdMsOptions');
+    var msSelected = document.getElementById('sqdMsSelected');
+    var msHidden = document.getElementById('sqdMsHidden');
+    var msPlaceholder = document.getElementById('sqdMsPlaceholder');
+    var playerCount = document.getElementById('sqdPlayerCount');
+
+    var extraRow = document.getElementById('sqdExtraRow');
+    var extraMs = document.getElementById('sqdExtraMs');
+    var extraControl = document.getElementById('sqdExtraControl');
+    var extraDropdown = document.getElementById('sqdExtraDropdown');
+    var extraSearch = document.getElementById('sqdExtraSearch');
+    var extraOptions = document.getElementById('sqdExtraOptions');
+    var extraSelected = document.getElementById('sqdExtraSelected');
+    var extraHidden = document.getElementById('sqdExtraHidden');
+    var extraPlaceholder = document.getElementById('sqdExtraPlaceholder');
+
+    var selectedPlayers = [];
+    var extraPlayers = [];
+
+    function escHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function applyVis() {
+        var q = (msSearch.value || '').toLowerCase();
+        msOptions.querySelectorAll('.apf-ms-option').forEach(function (opt) {
+            var val = String(opt.getAttribute('data-value'));
+            var sel = selectedPlayers.some(function (p) { return p.id === val; });
+            var match = (opt.getAttribute('data-name') || '').toLowerCase().indexOf(q) >= 0;
+            opt.style.display = (sel || !match) ? 'none' : '';
+        });
+    }
+
+    function applyExtraVis() {
+        var q = (extraSearch.value || '').toLowerCase();
+        extraOptions.querySelectorAll('.apf-ms-option').forEach(function (opt) {
+            var val = String(opt.getAttribute('data-value'));
+            var inPlaying = selectedPlayers.some(function (p) { return p.id === val; });
+            var inExtra = extraPlayers.some(function (p) { return p.id === val; });
+            var match = (opt.getAttribute('data-name') || '').toLowerCase().indexOf(q) >= 0;
+            opt.style.display = (inPlaying || inExtra || !match) ? 'none' : '';
+        });
+    }
+
+    function renderExtraChips() {
+        extraSelected.innerHTML = '';
+        extraHidden.innerHTML = '';
+        extraPlayers.forEach(function (p, i) {
+            var chip = document.createElement('span');
+            chip.className = 'apf-ms-chip';
+            chip.innerHTML = escHtml(p.name) + ' <button type="button" class="apf-ms-remove" data-extra-index="' + i + '">&times;</button>';
+            extraSelected.appendChild(chip);
+
+            if (selectedPlayers.length === 11) {
+                var inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = 'extra_player_ids[]';
+                inp.value = p.id;
+                extraHidden.appendChild(inp);
+            }
+        });
+        extraPlaceholder.style.display = extraPlayers.length ? 'none' : '';
+        var extraFull = extraPlayers.length >= 3;
+        extraMs.classList.toggle('is-full', extraFull);
+        extraControl.setAttribute('aria-disabled', extraFull ? 'true' : 'false');
+        var extraBadge = document.getElementById('sqdExtraLiveCount');
+        if (extraBadge) {
+            var exCount = extraPlayers.length;
+            extraBadge.textContent = exCount + '/3';
+            extraBadge.classList.toggle('is-partial', exCount > 0 && exCount < 3);
+            extraBadge.classList.toggle('is-full', exCount >= 3);
+        }
+        applyExtraVis();
+    }
+
+    function renderChips() {
+        msSelected.innerHTML = '';
+        msHidden.innerHTML = '';
+        selectedPlayers.forEach(function (p, i) {
+            var chip = document.createElement('span');
+            chip.className = 'apf-ms-chip';
+            chip.innerHTML = escHtml(p.name) + ' <button type="button" class="apf-ms-remove" data-index="' + i + '">&times;</button>';
+            msSelected.appendChild(chip);
+
+            var inp = document.createElement('input');
+            inp.type = 'hidden';
+            inp.name = 'player_ids[]';
+            inp.value = p.id;
+            msHidden.appendChild(inp);
+        });
+        msPlaceholder.style.display = selectedPlayers.length ? 'none' : '';
+        var complete = selectedPlayers.length >= 11;
+        playerMs.classList.toggle('is-full', complete);
+        msControl.setAttribute('aria-disabled', complete ? 'true' : 'false');
+        var liveBadge = document.getElementById('sqdLiveCount');
+        if (liveBadge) {
+            var count = selectedPlayers.length;
+            liveBadge.textContent = count + '/11';
+            liveBadge.classList.toggle('is-partial', count > 0 && count < 11);
+            liveBadge.classList.toggle('is-full', count >= 11);
+        }
+        extraRow.style.display = complete ? '' : 'none';
+        if (!complete) {
+            extraDropdown.classList.remove('open');
+        }
+        applyVis();
+        renderExtraChips();
+    }
+
+    function populateTeamPlayers(teamId) {
+        selectedPlayers = [];
+        extraPlayers = [];
+        msSearch.value = '';
+        extraSearch.value = '';
+        msDropdown.classList.remove('open');
+        extraDropdown.classList.remove('open');
+        msOptions.innerHTML = '';
+        extraOptions.innerHTML = '';
+
+        var list = teamId ? (playersByTeam[teamId] || []) : [];
+        list.forEach(function (p) {
+            var labelText = p.name + (p.role ? ' (' + p.role + ')' : '');
+
+            var d = document.createElement('div');
+            d.className = 'apf-ms-option';
+            d.setAttribute('data-value', p.id);
+            d.setAttribute('data-name', p.name);
+            d.textContent = labelText;
+            msOptions.appendChild(d);
+
+            var ed = document.createElement('div');
+            ed.className = 'apf-ms-option';
+            ed.setAttribute('data-value', p.id);
+            ed.setAttribute('data-name', p.name);
+            ed.textContent = labelText;
+            extraOptions.appendChild(ed);
+        });
+
+        msPlaceholder.textContent = teamId ? 'Select players' : 'Select a team first';
+        playerCount.textContent = teamId ? (list.length + ' players available') : 'Select a team to load its players';
+        renderChips();
+    }
+
+    trnSelect.addEventListener('change', function () {
+        matchSelect.innerHTML = '<option value="">-- Select Match --</option>';
+        teamSelect.innerHTML = '<option value="">-- Select Team --</option>';
+        teamSelect.disabled = true;
+        matchIdInput.value = '';
+        document.getElementById('sqdCompleteHint').style.display = 'none';
+        populateTeamPlayers('');
+
+        var list = tournamentMatches[this.value] || [];
+        list.forEach(function (m) {
+            var o = document.createElement('option');
+            o.value = m.id;
+            o.textContent = (m.match_number ? '#' + m.match_number + ' - ' : '') + m.name;
+            o.setAttribute('data-opp-id', m.opponent_team_id || '');
+            o.setAttribute('data-opp-name', m.opponent_name || '');
+            o.setAttribute('data-squad-teams', JSON.stringify(m.squad_team_ids || []));
+            o.setAttribute('data-edit-url', '/admin/squads/' + m.id + '/edit');
+            matchSelect.appendChild(o);
+        });
+        matchSelect.disabled = !list.length;
+    });
+
+    matchSelect.addEventListener('change', function () {
+        teamSelect.innerHTML = '<option value="">-- Select Team --</option>';
+        populateTeamPlayers('');
+        var opt = this.options[this.selectedIndex];
+        matchIdInput.value = opt && opt.value ? opt.value : '';
+        if (!opt || !opt.value) {
+            teamSelect.disabled = true;
+            document.getElementById('sqdCompleteHint').style.display = 'none';
+            return;
+        }
+        var existing = JSON.parse(opt.getAttribute('data-squad-teams') || '[]').map(String);
+        var avail = 0;
+        if (rcbTeam && existing.indexOf(String(rcbTeam.id)) === -1) {
+            var r = document.createElement('option'); r.value = rcbTeam.id; r.textContent = rcbTeam.name;
+            teamSelect.appendChild(r); avail++;
+        }
+        var oppId = opt.getAttribute('data-opp-id');
+        if (oppId && existing.indexOf(String(oppId)) === -1) {
+            var o = document.createElement('option'); o.value = oppId; o.textContent = opt.getAttribute('data-opp-name');
+            teamSelect.appendChild(o); avail++;
+        }
+        teamSelect.disabled = avail === 0;
+        document.getElementById('sqdCompleteHint').style.display = avail === 0 ? '' : 'none';
+        document.getElementById('sqdEditLink').href = opt.getAttribute('data-edit-url') || '#';
+    });
+
+    teamSelect.addEventListener('change', function () {
+        populateTeamPlayers(this.value);
+    });
+
+    msControl.addEventListener('click', function (e) {
+        e.stopPropagation();
+        extraDropdown.classList.remove('open');
+        if (!teamSelect.value || selectedPlayers.length >= 11) return;
+        msDropdown.classList.toggle('open');
+        if (msDropdown.classList.contains('open')) msSearch.focus();
+    });
+
+    msDropdown.addEventListener('click', function (e) {
+        e.stopPropagation();
+    });
+
+    msOptions.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var opt = e.target.closest('.apf-ms-option');
+        if (!opt || selectedPlayers.length >= 11) return;
+        var pid = String(opt.getAttribute('data-value'));
+        var pname = opt.getAttribute('data-name') || '';
+        extraPlayers = extraPlayers.filter(function (p) { return p.id !== pid; });
+        selectedPlayers.push({ id: pid, name: pname });
+        msSearch.value = '';
+        renderChips();
+
+        if (selectedPlayers.length >= 11) {
+            msDropdown.classList.remove('open');
+            msSearch.blur();
+            if (extraPlayers.length < 3) {
+                extraDropdown.classList.add('open');
+                extraSearch.focus();
+            }
+        } else {
+            msDropdown.classList.add('open');
+            msSearch.focus();
+        }
+    });
+
+    msSelected.addEventListener('click', function (e) {
+        var rm = e.target.closest('.apf-ms-remove');
+        if (!rm) return;
+        e.stopPropagation();
+        selectedPlayers.splice(parseInt(rm.getAttribute('data-index'), 10), 1);
+        renderChips();
+        if (selectedPlayers.length < 11) {
+            extraDropdown.classList.remove('open');
+            msDropdown.classList.add('open');
+            msSearch.focus();
+        }
+    });
+
+    msSearch.addEventListener('input', applyVis);
+
+    extraControl.addEventListener('click', function (e) {
+        e.stopPropagation();
+        msDropdown.classList.remove('open');
+        if (selectedPlayers.length < 11 || extraPlayers.length >= 3) return;
+        extraDropdown.classList.toggle('open');
+        if (extraDropdown.classList.contains('open')) extraSearch.focus();
+    });
+
+    extraDropdown.addEventListener('click', function (e) {
+        e.stopPropagation();
+    });
+
+    extraOptions.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var opt = e.target.closest('.apf-ms-option');
+        if (!opt || selectedPlayers.length < 11 || extraPlayers.length >= 3) return;
+        var pid = String(opt.getAttribute('data-value'));
+        var pname = opt.getAttribute('data-name') || '';
+        extraPlayers.push({ id: pid, name: pname });
+        extraSearch.value = '';
+        renderExtraChips();
+        if (extraPlayers.length < 3) {
+            extraDropdown.classList.add('open');
+            extraSearch.focus();
+        } else {
+            extraDropdown.classList.remove('open');
+            extraSearch.blur();
+        }
+    });
+
+    extraSelected.addEventListener('click', function (e) {
+        var rm = e.target.closest('[data-extra-index]');
+        if (!rm) return;
+        e.stopPropagation();
+        extraPlayers.splice(parseInt(rm.getAttribute('data-extra-index'), 10), 1);
+        renderExtraChips();
+        if (selectedPlayers.length === 11 && extraPlayers.length < 3) {
+            extraDropdown.classList.add('open');
+            extraSearch.focus();
+        }
+    });
+
+    extraSearch.addEventListener('input', applyExtraVis);
+
+    document.addEventListener('click', function (e) {
+        if (!playerMs.contains(e.target)) {
+            msDropdown.classList.remove('open');
+        }
+        if (!extraMs.contains(e.target)) {
+            extraDropdown.classList.remove('open');
+        }
+    });
+})();
+</script>
+
+<%- include('../partials/layout-end') %>

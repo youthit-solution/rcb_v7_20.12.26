@@ -1,0 +1,249 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.scoreboard'), activeRoute: 'admin.scoreboards.index' }) %>
+
+<style>
+.scb-scroll-responsive {
+    overflow-x: visible;
+    margin: 0;
+    padding: 0;
+}
+.scb-scroll-responsive table.scb-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+    border-collapse: collapse;
+}
+.scb-scroll-responsive .scb-table th,
+.scb-scroll-responsive .scb-table td {
+    padding: 12px 12px;
+    white-space: normal;
+    vertical-align: middle;
+}
+.scb-scroll-responsive .scb-col-idx {
+    width: 44px;
+    white-space: nowrap !important;
+}
+.scb-scroll-responsive .scb-col-no {
+    width: 78px;
+    white-space: nowrap !important;
+}
+.scb-scroll-responsive .scb-col-dt {
+    width: 112px;
+    white-space: nowrap !important;
+}
+.scb-cell-wrap {
+    display: block;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #334155;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+.scb-cell-title {
+    font-weight: 600;
+    color: #0f172a;
+}
+.scb-cell-venue {
+    color: #64748b;
+}
+.scb-scroll-responsive .apl-team-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+@media (max-width: 960px) {
+    .scb-scroll-responsive table.scb-table,
+    .scb-scroll-responsive .scb-table thead,
+    .scb-scroll-responsive .scb-table tbody,
+    .scb-scroll-responsive .scb-table tr,
+    .scb-scroll-responsive .scb-table td {
+        display: block;
+        width: 100%;
+    }
+    .scb-scroll-responsive .scb-table thead {
+        display: none;
+    }
+    .scb-scroll-responsive .scb-table tbody tr {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, .04);
+    }
+    .scb-scroll-responsive .scb-table tbody tr.scb-empty-row {
+        padding: 0;
+        border: none;
+        box-shadow: none;
+    }
+    .scb-scroll-responsive .scb-table tbody td {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 0;
+        border-bottom: 1px dashed #e2e8f0;
+        width: 100% !important;
+        white-space: normal !important;
+        text-align: right;
+    }
+    .scb-scroll-responsive .scb-table tbody td:last-child {
+        border-bottom: none;
+        padding-top: 10px;
+        flex-direction: column;
+        align-items: flex-start;
+        text-align: left;
+    }
+    .scb-scroll-responsive .scb-table tbody td::before {
+        content: attr(data-label);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: #64748b;
+        flex-shrink: 0;
+        text-align: left;
+    }
+    .scb-scroll-responsive .scb-table tbody td.scb-empty::before {
+        display: none;
+    }
+    .scb-scroll-responsive .scb-cell-wrap {
+        text-align: right;
+    }
+    .scb-scroll-responsive .apl-team-row {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}
+</style>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-chart-line apl-title-ico"></i> <%= t('site.admin.scoreboard') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.scoreboard') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/scoreboards" class="apl-tab active"><i class="fas fa-list"></i> <%= t('site.admin.manage_scoreboards') %></a>
+        <a href="/admin/scoreboards/create" class="apl-tab"><i class="fas fa-plus-circle"></i> <%= t('site.admin.add_scoreboard') %></a>
+    </div>
+    <a href="/admin/scoreboards/create" class="apl-addbtn"><i class="fas fa-plus-circle"></i> <%= t('site.admin.add_scoreboard') %></a>
+</div>
+
+<div class="apl-card">
+    <div class="apl-filter-row">
+        <div class="apl-filters">
+            <label for="scbLimit" class="apl-label"><%= t('site.admin.show') %></label>
+            <select id="scbLimit" class="apl-entries-select">
+                <% for (const opt of [10, 25, 50, 100]) { %>
+                    <option value="<%= opt %>" <%= Number(filterLimit) === opt ? 'selected' : '' %>><%= opt %></option>
+                <% } %>
+            </select>
+            <span class="apl-label"><%= t('site.admin.entries') %></span>
+            <span class="apl-divider"></span>
+            <select id="scbStatus" class="apl-filter-select">
+                <option value=""><%= t('site.admin.all_status') %></option>
+                <option value="live" <%= filterStatus === 'live' ? 'selected' : '' %>><%= t('site.admin.live') %></option>
+                <option value="upcoming" <%= filterStatus === 'upcoming' ? 'selected' : '' %>><%= t('site.admin.upcoming') %></option>
+                <option value="completed" <%= filterStatus === 'completed' ? 'selected' : '' %>><%= t('site.admin.completed') %></option>
+            </select>
+        </div>
+        <div class="apl-search-wrap">
+            <i class="fas fa-search"></i>
+            <input type="search" id="scbSearch" class="apl-search-input" placeholder="<%= t('site.admin.search_by_name') %>" value="<%= filterSearch %>">
+        </div>
+    </div>
+
+    <div class="apl-scroll scb-scroll-responsive">
+        <table class="scb-table">
+            <thead>
+                <tr>
+                    <th class="scb-col-idx">#</th>
+                    <th class="scb-col-no"><%= t('site.admin.match_no') %></th>
+                    <th><%= t('site.admin.match_name') %></th>
+                    <th><%= t('site.admin.venue') %></th>
+                    <th class="scb-col-dt"><%= t('site.admin.date_time') %></th>
+                    <th><%= t('site.admin.action') %></th>
+                </tr>
+            </thead>
+            <tbody id="scbTableBody">
+                <% if (matches.items.length) { %>
+                    <% matches.items.forEach((row, idx) => { const match = row.match; %>
+                        <tr>
+                            <td class="scb-col-idx" data-label="#"><%= matches.firstItem + idx %></td>
+                            <td class="scb-col-no" data-label="<%= t('site.admin.match_no') %>"><span class="apl-match-no"><%= match.match_number || '—' %></span></td>
+                            <td data-label="<%= t('site.admin.match_name') %>"><span class="scb-cell-wrap scb-cell-title"><%= match.match_name || ('RCB vs ' + row.oppName) %></span></td>
+                            <td data-label="<%= t('site.admin.venue') %>"><span class="scb-cell-wrap scb-cell-venue"><%= match.venue || 'TBD' %></span></td>
+                            <td class="scb-col-dt" data-label="<%= t('site.admin.date_time') %>">
+                                <div>
+                                    <div class="apl-date-text"><%= formatDate(match.match_date, 'd M Y', 'en') %></div>
+                                    <div class="apl-time-text"><%= formatDate(match.match_date, 'h:i A', 'en') %></div>
+                                </div>
+                            </td>
+                            <td data-label="<%= t('site.admin.action') %>">
+                                <div class="apl-team-row">
+                                    <a href="/admin/scoreboards/<%= match.id %>/edit?team=rcb" class="scb-team-pill rcb" title="RCB <%= t('site.admin.edit_score') %>">
+                                        <i class="fas fa-pen-to-square"></i><span>RCB</span>
+                                    </a>
+                                    <span class="apl-vs-badge">VS</span>
+                                    <a href="/admin/scoreboards/<%= match.id %>/edit?team=opponent" class="scb-team-pill opp" title="<%= row.oppName %> <%= t('site.admin.edit_score') %>">
+                                        <i class="fas fa-pen-to-square"></i><span><%= row.oppName %></span>
+                                    </a>
+                                    <a href="/admin/scoreboards/<%= match.id %>/edit?team=summary" class="scb-team-pill result" title="<%= t('site.admin.match_result') %>">
+                                        <i class="fas fa-trophy"></i><span><%= t('site.admin.match_result') %></span>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr class="scb-empty-row">
+                        <td colspan="6" class="apl-empty scb-empty">
+                            <i class="fas fa-chart-line"></i>
+                            <p><%= t('site.admin.no_data') %></p>
+                        </td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="apl-foot">
+        <div id="scbEntriesInfo">
+            <p class="apl-info">
+                <%= t('site.admin.showing') %>
+                <span><%= matches.firstItem || 0 %></span>
+                <%= t('site.admin.to') %>
+                <span><%= matches.lastItem || 0 %></span>
+                <%= t('site.admin.of') %>
+                <span><%= matches.total %></span>
+                <%= t('site.admin.entries') %>
+            </p>
+        </div>
+        <div id="scbPaginationNav">
+            <%- include('../partials/pagination', { paginator: matches }) %>
+        </div>
+    </div>
+</div>
+
+<script>
+adminLiveTable({
+    search: 'scbSearch',
+    triggers: ['scbStatus', 'scbLimit'],
+    queryParams: [['search', 'scbSearch'], ['status', 'scbStatus']],
+    limit: 'scbLimit',
+    pairs: [
+        ['#scbTableBody', '#scbTableBody'],
+        ['#scbPaginationNav', '#scbPaginationNav'],
+        ['#scbEntriesInfo', '#scbEntriesInfo']
+    ]
+});
+</script>
+
+<%- include('../partials/layout-end') %>

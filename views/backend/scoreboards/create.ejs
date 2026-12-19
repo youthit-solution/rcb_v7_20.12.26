@@ -1,0 +1,55 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.add_scoreboard'), activeRoute: 'admin.scoreboards.create' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-chart-line apl-title-ico"></i> <%= t('site.admin.add_scoreboard') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li><a class="apl-crumb-link" href="/admin/scoreboards"><%= t('site.admin.scoreboard') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.add_scoreboard') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/scoreboards" class="apl-tab"><i class="fas fa-list"></i> <%= t('site.admin.manage_scoreboards') %></a>
+        <a href="/admin/scoreboards/create" class="apl-tab active"><i class="fas fa-plus-circle"></i> <%= t('site.admin.add_scoreboard') %></a>
+    </div>
+</div>
+
+<div class="apf-card">
+    <div class="apf-heading"><%= t('site.admin.scoreboard_information') %></div>
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.match') %> <span class="apf-required">*</span></label>
+            <select id="scbMatch" required>
+                <option value=""><%= t('site.admin.select_match') %></option>
+                <% for (const m of matches) { %>
+                    <option value="<%= m.id %>"><%= m.label %></option>
+                <% } %>
+            </select>
+            <p class="apf-hint"><%= t('site.admin.scoreboard_continue_hint') %></p>
+        </div>
+    </div>
+    <div class="apf-actions">
+        <a href="/admin/scoreboards" class="apf-cancel"><i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %></a>
+        <button type="button" class="apf-submit" id="scbContinue"><i class="fas fa-arrow-right"></i> <%= t('site.admin.squad_continue') %></button>
+    </div>
+</div>
+
+<script>
+(function () {
+    var select = document.getElementById('scbMatch');
+    var btn = document.getElementById('scbContinue');
+    if (btn) btn.addEventListener('click', function () {
+        if (!select.value) { select.focus(); return; }
+        window.location.href = '/admin/scoreboards/' + select.value + '/edit';
+    });
+    if (select) select.addEventListener('change', function () {
+        if (select.value) window.location.href = '/admin/scoreboards/' + select.value + '/edit';
+    });
+})();
+</script>
+
+<%- include('../partials/layout-end') %>

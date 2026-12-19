@@ -1,0 +1,181 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.matches'), activeRoute: 'admin.matches.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-calendar-alt apl-title-ico"></i> <%= t('site.admin.matches') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.matches') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/matches" class="apl-tab active">
+            <i class="fas fa-list"></i> <%= t('site.admin.manage_matches') %>
+        </a>
+        <a href="/admin/matches/create" class="apl-tab">
+            <i class="fas fa-plus-circle"></i> <%= t('site.admin.add_match') %>
+        </a>
+    </div>
+    <div class="apl-tabs-actions">
+        <a href="/admin/matches/export<%= exportQuery ? ('?' + exportQuery) : '' %>" class="apl-exportbtn" id="mtcExport">
+            <i class="fas fa-download"></i> <%= t('site.admin.export_excel') %>
+        </a>
+        <a href="/admin/matches/create" class="apl-addbtn">
+            <i class="fas fa-plus-circle"></i> <%= t('site.admin.add_match') %>
+        </a>
+    </div>
+</div>
+
+<div class="apl-card apl-matches-card">
+    <div class="apl-filter-row">
+        <div class="apl-filters">
+            <label for="mtcLimit" class="apl-label"><%= t('site.admin.show') %></label>
+            <select id="mtcLimit" class="apl-entries-select">
+                <% for (const opt of [10, 25, 50, 100]) { %>
+                    <option value="<%= opt %>" <%= Number(filterLimit) === opt ? 'selected' : '' %>><%= opt %></option>
+                <% } %>
+            </select>
+            <span class="apl-label"><%= t('site.admin.entries') %></span>
+            <span class="apl-divider"></span>
+            <select id="mtcStatus" class="apl-filter-select">
+                <option value=""><%= t('site.admin.all_status') %></option>
+                <option value="upcoming" <%= filterStatus === 'upcoming' ? 'selected' : '' %>><%= t('site.admin.upcoming') %></option>
+                <option value="live" <%= filterStatus === 'live' ? 'selected' : '' %>><%= t('site.admin.live') %></option>
+                <option value="completed" <%= filterStatus === 'completed' ? 'selected' : '' %>><%= t('site.admin.completed') %></option>
+            </select>
+            <select id="mtcTournament" class="apl-filter-select">
+                <option value=""><%= t('site.admin.all_tournaments') %></option>
+                <% for (const tournament of tournaments) { %>
+                    <option value="<%= tournament.id %>" <%= Number(filterTournament) === tournament.id ? 'selected' : '' %>><%= tournament.name %></option>
+                <% } %>
+            </select>
+        </div>
+        <div class="apl-search-wrap">
+            <i class="fas fa-search"></i>
+            <input type="search" id="mtcSearch" class="apl-search-input" placeholder="<%= t('site.admin.search_by_name') %>" value="<%= filterSearch %>">
+        </div>
+    </div>
+
+    <div class="apl-scroll apl-matches-scroll">
+        <table class="apl-matches-table">
+            <thead>
+                <tr>
+                    <th><%= t('site.admin.sn') %></th>
+                    <th><%= t('site.admin.match_no') %></th>
+                    <th><%= t('site.admin.match_name') %></th>
+                    <th><%= t('site.admin.venue') %></th>
+                    <th><%= t('site.admin.team') %></th>
+                    <th><%= t('site.admin.date_time') %></th>
+                    <th><%= t('site.admin.status') %></th>
+                    <th><%= t('site.admin.action') %></th>
+                </tr>
+            </thead>
+            <tbody id="mtcTableBody">
+                <% if (matches.items.length) { %>
+                    <% matches.items.forEach((row, idx) => {
+                      const match = row.match;
+                      const oppFirst = row.firstSide === 'opponent';
+                    %>
+                        <tr>
+                            <td><%= matches.firstItem + idx %></td>
+                            <td><%= match.match_number || '—' %></td>
+                            <td>
+                                <div class="apl-match-name"><%= match.match_name || ('RCB vs ' + row.oppName) %></div>
+                                <% if (match.status === 'completed' && match.result_text) { %>
+                                    <div class="apl-result-text"><%= match.result_text %></div>
+                                <% } %>
+                            </td>
+                            <td><span class="apl-venue-text"><%= match.venue || 'TBD' %></span></td>
+                            <td>
+                                <div class="apl-team-row">
+                                    <% if (oppFirst) { %>
+                                        <% if (row.oppSlug) { %>
+                                            <a href="/teams/profile/<%= encodeURIComponent(row.oppSlug) %>" target="_blank" class="apl-team-name apl-team-link" title="<%= row.oppName %>"><%= row.oppName %></a>
+                                        <% } else { %>
+                                            <span class="apl-team-name"><%= row.oppName %></span>
+                                        <% } %>
+                                        <span class="apl-vs-badge">VS</span>
+                                        <span class="apl-team-name">RCB</span>
+                                    <% } else { %>
+                                        <span class="apl-team-name">RCB</span>
+                                        <span class="apl-vs-badge">VS</span>
+                                        <% if (row.oppSlug) { %>
+                                            <a href="/teams/profile/<%= encodeURIComponent(row.oppSlug) %>" target="_blank" class="apl-team-name apl-team-link" title="<%= row.oppName %>"><%= row.oppName %></a>
+                                        <% } else { %>
+                                            <span class="apl-team-name"><%= row.oppName %></span>
+                                        <% } %>
+                                    <% } %>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="apl-date-text"><%= formatDate(match.match_date, 'd M Y', 'en') %></div>
+                                <div class="apl-time-text"><%= formatDate(match.match_date, 'h:i A', 'en') %></div>
+                            </td>
+                            <td>
+                                <span class="apl-status-badge <%= match.status %>">
+                                    <span class="status-dot <%= match.status %>"></span><%= match.status.charAt(0).toUpperCase() + match.status.slice(1) %>
+                                </span>
+                            </td>
+                            <td>
+                                <details class="apl-action-dropdown">
+                                    <summary class="apl-action-trigger" aria-label="<%= t('site.admin.action') %>" title="<%= t('site.admin.action') %>">
+                                        <i class="fas fa-ellipsis-vertical" aria-hidden="true"></i>
+                                    </summary>
+                                    <div class="apl-action-menu-panel">
+                                        <a href="/scoreboard/<%= encodeURIComponent(store.getScoreboardRouteKey(match)) %>" target="_blank" rel="noopener" class="apl-action-item">
+                                            <i class="fas fa-eye" aria-hidden="true"></i>
+                                            <span><%= t('site.admin.view') %></span>
+                                        </a>
+                                        <a href="/admin/matches/<%= match.id %>/edit" class="apl-action-item">
+                                            <i class="fas fa-pen-to-square" aria-hidden="true"></i>
+                                            <span><%= t('site.admin.edit') %></span>
+                                        </a>
+                                        <form method="POST" action="/admin/matches/<%= match.id %>/delete" class="apl-action-menu-form" data-confirm="<%= t('site.admin.delete_confirm') %>">
+                                            <button type="submit" class="apl-action-item is-danger">
+                                                <i class="fas fa-trash" aria-hidden="true"></i>
+                                                <span><%= t('site.admin.delete') %></span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="8" class="apl-empty">
+                            <i class="fas fa-calendar-alt"></i>
+                            <p><%= t('site.admin.no_data') %></p>
+                        </td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="apl-foot">
+        <div id="mtcPaginationNav">
+            <%- include('../partials/pagination', { paginator: matches }) %>
+        </div>
+    </div>
+</div>
+
+<script>
+adminLiveTable({
+    search: 'mtcSearch',
+    triggers: ['mtcStatus', 'mtcTournament', 'mtcLimit'],
+    queryParams: [['search', 'mtcSearch'], ['status', 'mtcStatus'], ['tournament', 'mtcTournament']],
+    limit: 'mtcLimit',
+    pairs: [
+        ['#mtcTableBody', '#mtcTableBody'],
+        ['#mtcPaginationNav', '#mtcPaginationNav']
+    ],
+    exportBtn: 'mtcExport',
+    exportUrl: '/admin/matches/export'
+});
+</script>
+
+<%- include('../partials/layout-end') %>

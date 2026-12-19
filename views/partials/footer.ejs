@@ -1,0 +1,170 @@
+    </main>
+
+<%
+  const _sc = typeof siteConfig !== 'undefined' && siteConfig ? siteConfig : store.getSiteConfig(locale);
+  const _footerBrand = _sc.siteName || t('site.brand');
+%>
+    <!-- ==================== Footer ==================== -->
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div>
+                <h3><%= t('site.footer.support') %></h3>
+                <div class="support-list">
+                    <% if (_sc.phone) { %>
+                    <a href="tel:<%= _sc.phone %>" class="support-pill">
+                        <span class="support-icon">
+                            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M2 3a1 1 0 011-1h3.28a1 1 0 01.95.68l1.52 4.55a1 1 0 01-.27 1.03l-2.1 2.1a16 16 0 006.95 6.95l2.1-2.1a1 1 0 011.03-.27l4.55 1.52a1 1 0 01.68.95V21a1 1 0 01-1 1H19c-9.39 0-17-7.61-17-17V4a1 1 0 011-1z"/></svg>
+                        </span>
+                        <span><%= _sc.phone %></span>
+                    </a>
+                    <% } %>
+                    <% if (_sc.email) { %>
+                    <a href="mailto:<%= _sc.email %>" class="support-pill">
+                        <span class="support-icon">
+                            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18a2 2 0 002 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                        </span>
+                        <span><%= _sc.email %></span>
+                    </a>
+                    <% } %>
+                </div>
+            </div>
+            <div>
+                <h3><%= t('site.footer.quick_link') %></h3>
+                <ul class="quick-links">
+                    <li><a href="/about">» <%= t('site.nav.about') %></a></li>
+                    <li><a href="/teams">» <%= t('site.nav.team') %></a></li>
+                    <li><a href="/fixtures">» <%= t('site.nav.fixtures') %></a></li>
+                    <li><a href="/gallery">» <%= t('site.nav.gallery') %></a></li>
+                    <li><a href="/privacy">» <%= t('site.privacy.title') %></a></li>
+                    <li><a href="/terms">» <%= t('site.terms.title') %></a></li>
+                </ul>
+            </div>
+            <div>
+                <h3><%= t('site.footer.facebook_page') %></h3>
+                <div class="fb-wrap">
+                    <iframe src="https://www.facebook.com/plugins/page.php?href=<%= encodeURIComponent(_sc.facebook || 'https://www.facebook.com/realchallengerboys') %>&tabs=timeline&width=340&height=250&small_header=false&adapt_container_width=true&hide_cover=false&show_facepile=true&appId=776730922422337" height="250" class="fb-iframe" title="RCB Facebook Page" loading="lazy"></iframe>
+                </div>
+            </div>
+            <div>
+                <h3><%= t('site.footer.contact_us') %></h3>
+                <ul class="contact-list">
+                    <% if (_sc.address) { %>
+                    <li>
+                        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z"/></svg>
+                        <span><%= _sc.address %></span>
+                    </li>
+                    <% } %>
+                    <% if (_sc.email) { %>
+                    <li>
+                        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18a2 2 0 002 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                        <a href="mailto:<%= _sc.email %>"><%= _sc.email %></a>
+                    </li>
+                    <% } %>
+                    <% if (_sc.phone) { %>
+                    <li>
+                        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M2 3h4l2 5-2 2c1 3 4 6 7 7l2-2 5 2v4c-9 0-18-9-18-18z"/></svg>
+                        <a href="tel:<%= _sc.phone %>"><%= _sc.phone %></a>
+                    </li>
+                    <% } %>
+                </ul>
+                <div class="footer-socials">
+                    <% if (_sc.facebook) { %>
+                    <a href="<%= _sc.facebook %>" target="_blank" rel="noopener" class="social-circle fb" aria-label="Facebook">
+                        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 5 3.66 9.13 8.44 9.88v-6.99H8.08V12h2.36V9.79c0-2.33 1.39-3.62 3.52-3.62.99 0 2.02.18 2.02.18v2.22h-1.14c-1.12 0-1.47.7-1.47 1.42V12h2.5l-.4 2.89h-2.1v6.99C18.34 21.13 22 17 22 12z"/></svg>
+                    </a>
+                    <% } %>
+                    <% if (_sc.twitter) { %>
+                    <a href="<%= _sc.twitter %>" target="_blank" rel="noopener" class="social-circle tw" aria-label="Twitter">
+                        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M22.46 6c-.77.35-1.6.58-2.46.69a4.25 4.25 0 001.88-2.34 8.52 8.52 0 01-2.7 1.03 4.24 4.24 0 00-7.3 3.87A12.05 12.05 0 013 4.8a4.25 4.25 0 001.31 5.66c-.64-.02-1.25-.2-1.77-.49v.05a4.25 4.25 0 003.4 4.16c-.48.13-.99.16-1.51.06a4.25 4.25 0 003.97 2.95A8.52 8.52 0 012 19.54a12.05 12.05 0 006.56 1.92c7.88 0 12.2-6.53 12.2-12.2 0-.19 0-.39-.01-.58A8.67 8.67 0 0022.46 6z"/></svg>
+                    </a>
+                    <% } %>
+                    <% if (_sc.instagram) { %>
+                    <a href="<%= _sc.instagram %>" target="_blank" rel="noopener" class="social-circle ig" aria-label="Instagram">
+                        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M7 2C4.24 2 2 4.24 2 7v10c0 2.76 2.24 5 5 5h10c2.77 0 5-2.24 5-5V7c0-2.76-2.23-5-5-5H7zm10 2c1.66 0 3 1.34 3 3v10c0 1.66-1.34 3-3 3H7c-1.65 0-3-1.34-3-3V7c0-1.66 1.35-3 3-3h10zm-5 3a5 5 0 100 10 5 5 0 000-10zm0 2a3 3 0 110 6 3 3 0 010-6zm4.5-.1a1.1 1.1 0 100 2.2 1.1 1.1 0 000-2.2z"/></svg>
+                    </a>
+                    <% } %>
+                    <% if (_sc.youtube) { %>
+                    <a href="<%= _sc.youtube %>" target="_blank" rel="noopener" class="social-circle yt" aria-label="YouTube">
+                        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M23.498 6.186a2.994 2.994 0 0 0-2.112-2.12C19.3 3.5 12 3.5 12 3.5s-7.3 0-9.386.566a2.994 2.994 0 0 0-2.112 2.12C0 8.3 0 12 0 12s0 3.7.502 5.814a2.994 2.994 0 0 0 2.112 2.12C4.7 20.5 12 20.5 12 20.5s7.3 0 9.386-.566a2.994 2.994 0 0 0 2.112-2.12C24 15.7 24 12 24 12s0-3.7-.502-5.814zM9.75 15.02V8.98L15.5 12l-5.75 3.02z"/></svg>
+                    </a>
+                    <% } %>
+                    <% if (_sc.linkedin) { %>
+                    <a href="<%= _sc.linkedin %>" target="_blank" rel="noopener" class="social-circle li" aria-label="LinkedIn">
+                        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+                    </a>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="container">
+                <p>&copy; <%= currentYear %> <strong><%= _footerBrand %></strong>. <%= t('site.footer.rights') %>
+                <span class="footer-dot">•</span>
+                <span><%= t('site.footer.designed_by') %>: <a href="https://rcb.com.bd/" target="_blank" rel="noopener" class="footer-credit">RCB</a></span></p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Mobile bottom navigation -->
+    <nav class="mob-bottom-nav" aria-label="<%= t('site.nav.home') %>">
+        <a href="/" class="mbn-item <%= routeName === 'home' ? 'active' : '' %>">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.75 21v-6h4.5v6"/></svg>
+            <span><%= t('site.nav.home') %></span>
+        </a>
+        <a href="/players" class="mbn-item <%= routeName.startsWith('players.') ? 'active' : '' %>">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.4 3.6-5.5 7-5.5s6.2 2.1 7 5.5"/></svg>
+            <span><%= t('site.nav.players') %></span>
+        </a>
+        <a href="/fixtures" class="mbn-item <%= (routeName.startsWith('fixtures.') || routeName.startsWith('scoreboard.')) ? 'active' : '' %>">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
+            <span><%= t('site.nav.fixtures') %></span>
+        </a>
+        <a href="/teams" class="mbn-item <%= (routeName === 'pages.teams' || routeName.startsWith('teams.')) ? 'active' : '' %>">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.7-3.2 3-5 6-5s5.3 1.8 6 5"/><path d="M16 5.6a3 3 0 0 1 0 5.6"/><path d="M17.5 15.4c1.8.6 3 2.2 3.5 4.6"/></svg>
+            <span><%= t('site.nav.team') %></span>
+        </a>
+        <button type="button" class="mbn-item" id="mbnMore" aria-label="<%= t('site.more') %>">
+            <svg fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
+            <span><%= t('site.more') %></span>
+        </button>
+    </nav>
+
+    <!-- Floating WhatsApp button -->
+    <% if (_sc.whatsapp) { %>
+    <a href="<%= _sc.whatsapp %>" target="_blank" rel="noopener" class="float-btn whatsapp-btn" aria-label="WhatsApp">
+        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M16.72 14.47c-.27-.13-1.59-.78-1.84-.87-.25-.1-.43-.13-.62.13-.18.27-.72.87-.88 1.05-.16.18-.32.2-.59.07-.27-.13-1.13-.42-2.15-1.35-.79-.71-1.32-1.58-1.48-1.85-.15-.27-.02-.41.11-.54.12-.12.27-.32.41-.48.14-.16.18-.27.27-.45.09-.18.05-.34-.02-.47-.07-.13-.62-1.5-.85-2.05-.22-.53-.45-.46-.62-.47h-.53c-.18 0-.48.07-.73.34s-.95.93-.95 2.27 1 2.64 1.14 2.82c.14.18 1.96 3 4.75 4.2.66.29 1.18.46 1.58.59.66.21 1.26.18 1.74.11.53-.08 1.59-.65 1.81-1.28.22-.63.22-1.18.15-1.28-.06-.1-.25-.16-.52-.29z"/><path d="M20.52 3.48A11.94 11.94 0 0012 0a12 12 0 00-10.6 17.4L0 24l6.73-1.75A11.97 11.97 0 0012 24c6.63 0 12-5.37 12-12 0-3.2-1.24-6.21-3.48-8.52zM12 22a9.94 9.94 0 01-5.06-1.39l-.36-.21-4 .99 1.05-3.9-.25-.4A9.94 9.94 0 1112 22z"/></svg>
+    </a>
+    <% } %>
+
+    <!-- Scroll to top button -->
+    <button id="backToTop" class="float-btn backtop-btn hidden" aria-label="<%= t('site.scroll_to_top') %>">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 15l7-7 7 7"/></svg>
+    </button>
+
+    <!-- Cookie consent banner -->
+    <div id="cookieConsent" class="cookie-consent" style="display:none;">
+        <p>We use essential cookies for language, login security and visitor counting. See our <a href="/privacy">Privacy Policy</a> for details.</p>
+        <button type="button" id="cookieAccept" class="btn-viewall">Allow cookies</button>
+    </div>
+    <style>
+        .cookie-consent{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:9999;background:rgba(15,23,42,.96);color:#e2e8f0;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 16px;max-width:min(640px,92vw);display:flex;gap:14px;align-items:center;box-shadow:0 12px 32px rgba(0,0,0,.35);font-size:13px;}
+        .cookie-consent p{margin:0;line-height:1.5}.cookie-consent a{color:#38bdf8;text-decoration:underline}
+        .cookie-consent button{flex-shrink:0}
+        @media (max-width:600px){.cookie-consent{flex-direction:column;align-items:flex-start}}
+    </style>
+    <script>
+        (function(){
+            function hasConsent(){return document.cookie.indexOf('rcb_cookie_consent=1')!==-1;}
+            function closeBanner(){var el=document.getElementById('cookieConsent');if(el)el.style.display='none';}
+            function accept(){document.cookie='rcb_cookie_consent=1;max-age=31536000;path=/;samesite=lax';closeBanner();}
+            window.addEventListener('load',function(){
+                if(!hasConsent()){var el=document.getElementById('cookieConsent');if(el)el.style.display='flex';}
+                var btn=document.getElementById('cookieAccept');if(btn)btn.addEventListener('click',accept);
+            });
+        })();
+    </script>
+
+    <script src="<%= asset('js/app.js') %>?v=<%= jsVersion %>"></script>
+    <script src="<%= asset('js/prefetch.js') %>?v=<%= prefetchVersion %>"></script>
+</body>
+</html>

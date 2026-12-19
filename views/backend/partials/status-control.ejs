@@ -1,0 +1,18 @@
+<%
+  const _activeLabel = typeof statusActiveLabel !== 'undefined' ? statusActiveLabel : 'Active';
+  const _inactiveLabel = typeof statusInactiveLabel !== 'undefined' ? statusInactiveLabel : 'Inactive';
+%>
+<form method="POST" action="/admin/status/<%= statusResource %>/<%= statusId %>" class="admin-status-form" data-status-toggle>
+    <button
+        type="submit"
+        class="admin-status-switch <%= statusActive ? '' : 'is-inactive' %>"
+        data-active-label="<%= _activeLabel %>"
+        data-inactive-label="<%= _inactiveLabel %>"
+        aria-pressed="<%= statusActive ? 'true' : 'false' %>"
+        aria-label="<%= statusActive ? _activeLabel : _inactiveLabel %>"
+        title="<%= statusActive ? _activeLabel : _inactiveLabel %>"
+    >
+        <span class="admin-status-indicator"><i class="fas <%= statusActive ? 'fa-check' : 'fa-xmark' %>"></i></span>
+        <span class="admin-status-label"><%= statusActive ? _activeLabel : _inactiveLabel %></span>
+    </button>
+</form>

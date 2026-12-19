@@ -1,0 +1,79 @@
+<% if (paginator.hasPages) {
+    const current = paginator.currentPage;
+    const last = paginator.lastPage;
+    const from = paginator.firstItem || 0;
+    const to = paginator.lastItem || 0;
+    const total = paginator.total;
+    const start = Math.max(1, current - 2);
+    const end = Math.min(last, current + 2);
+%>
+    <div class="tp-pagination site-pager" role="navigation" aria-label="<%= t('site.pagination') %>">
+        <div class="tp-pg-summary">
+            <%= t('site.pagination_showing', { from, to, total }) %>
+        </div>
+
+        <nav class="tp-pg-controls">
+            <% if (current > 1) { %>
+                <a href="<%= paginator.url(1) %>" class="tp-page-btn" aria-label="<%= t('site.first') %>">&laquo;</a>
+                <a href="<%= paginator.previousPageUrl() %>" class="tp-page-btn" rel="prev" aria-label="<%= t('site.prev') %>">&lsaquo;</a>
+            <% } else { %>
+                <span class="tp-page-btn is-disabled" aria-hidden="true">&laquo;</span>
+                <span class="tp-page-btn is-disabled" aria-hidden="true">&lsaquo;</span>
+            <% } %>
+
+            <% if (start > 1) { %>
+                <a href="<%= paginator.url(1) %>" class="tp-page-btn">1</a>
+                <% if (start > 2) { %>
+                    <span class="tp-page-dots">&hellip;</span>
+                <% } %>
+            <% } %>
+
+            <% for (let page = start; page <= end; page++) { %>
+                <% if (page === current) { %>
+                    <span class="tp-page-btn active" aria-current="page"><%= page %></span>
+                <% } else { %>
+                    <a href="<%= paginator.url(page) %>" class="tp-page-btn"><%= page %></a>
+                <% } %>
+            <% } %>
+
+            <% if (end < last) { %>
+                <% if (end < last - 1) { %>
+                    <span class="tp-page-dots">&hellip;</span>
+                <% } %>
+                <a href="<%= paginator.url(last) %>" class="tp-page-btn"><%= last %></a>
+            <% } %>
+
+            <% if (paginator.hasMorePages) { %>
+                <a href="<%= paginator.nextPageUrl() %>" class="tp-page-btn" rel="next" aria-label="<%= t('site.next') %>">&rsaquo;</a>
+                <a href="<%= paginator.url(last) %>" class="tp-page-btn" aria-label="<%= t('site.last') %>">&raquo;</a>
+            <% } else { %>
+                <span class="tp-page-btn is-disabled" aria-hidden="true">&rsaquo;</span>
+                <span class="tp-page-btn is-disabled" aria-hidden="true">&raquo;</span>
+            <% } %>
+        </nav>
+
+        <div class="tp-pg-page-info">
+            <%= t('site.pagination_page_of', { current, last }) %>
+        </div>
+
+        <form class="tp-pg-jump-form" method="GET" action="<%= currentPath %>">
+            <% for (const [key, value] of Object.entries(query || {})) { %>
+                <% if (key !== paginator.pageName && value !== '') { %>
+                    <input type="hidden" name="<%= key %>" value="<%= value %>">
+                <% } %>
+            <% } %>
+            <input
+                type="number"
+                name="<%= paginator.pageName %>"
+                class="tp-pg-jump-input"
+                min="1"
+                max="<%= last %>"
+                value="<%= current %>"
+                required
+                inputmode="numeric"
+                aria-label="<%= t('site.pagination_go_to_page') %>"
+            >
+            <button type="submit" class="tp-pg-jump-btn"><%= t('site.pagination_go') %></button>
+        </form>
+    </div>
+<% } %>

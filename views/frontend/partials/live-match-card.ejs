@@ -1,0 +1,109 @@
+<%
+  const session = store.liveSessionByMatch.get(match.id);
+  const battingSide = session ? session.batting_side : null;
+  const rcbBatting = battingSide === 'rcb';
+  const opponentBatting = battingSide === 'opponent';
+  const rcbHasLiveInnings = store.hasStartedLiveInningsFor(match, 'rcb');
+  const opponentHasLiveInnings = store.hasStartedLiveInningsFor(match, 'opponent');
+  const tossWinner = store.getMatchTossWinner(match);
+  const tossSummary = tossWinner && match.toss_elected
+    ? t('site.match_info.toss_line', {
+        team: store.getTeamDisplayName(tossWinner, locale),
+        opted: match.toss_elected === 'bowl' ? t('site.match_info.bowl') : t('site.match_info.bat'),
+      })
+    : null;
+  const routeKey = store.getScoreboardRouteKey(match);
+  const oppDisplayName = store.getDisplayOpponentName(match, locale);
+  const oppLogoUrl = store.getOpponentLogoUrl(match);
+  const rcbLogoUrl = store.getRcbLogoUrl();
+%>
+<a class="match-card live-match-card home-live-card"
+   href="/scoreboard/<%= encodeURIComponent(routeKey) %>"
+   <% if (session && session.status !== 'setup') { %>
+       data-state-url="/live-score/<%= encodeURIComponent(routeKey) %>/data"
+   <% } %>>
+    <span class="badge badge-matchno"><%= t('site.match') %> <%= match.match_number %></span>
+    <span class="badge badge-live"><%= t('site.live_score.live') %></span>
+    <div class="match-date-pill"><%= formatDate(match.match_date, 'd M Y') %></div>
+    <div class="home-live-teams">
+        <div class="home-live-team<%= rcbBatting ? ' batting' : '' %>" data-live-side="rcb">
+            <img loading="lazy" src="<%= rcbLogoUrl %>" alt="<%= t('site.rcb_team_name') %>" class="team-logo">
+            <span class="home-live-name"><%= t('site.rcb_team_name') %><small data-live-state="rcb"><%= rcbBatting ? t('site.live_score.batting') : t('site.live_score.yet_to_bat') %></small></span>
+            <strong><span data-live-score="rcb"><%= rcbHasLiveInnings ? (match.rcb_score || (rcbBatting ? '0-0' : '-')) : '-' %></span><small data-live-overs="rcb"><%= rcbHasLiveInnings ? '(' + (match.rcb_overs || '0.0') + ' ov)' : '' %></small></strong>
+        </div>
+        <div class="home-live-team<%= opponentBatting ? ' batting' : '' %>" data-live-side="opponent">
+            <% if (oppLogoUrl) { %>
+                <img loading="lazy" src="<%= oppLogoUrl %>" alt="<%= oppDisplayName %>" class="team-logo opponent">
+            <% } else { %>
+                <span class="team-logo opponent"><%= oppDisplayName.slice(0, 2).toUpperCase() %></span>
+            <% } %>
+            <span class="home-live-name"><%= oppDisplayName %><small data-live-state="opponent"><%= opponentBatting ? t('site.live_score.batting') : t('site.live_score.yet_to_bat') %></small></span>
+            <strong><span data-live-score="opponent"><%= opponentHasLiveInnings ? (match.opponent_score || (opponentBatting ? '0-0' : '-')) : '-' %></span><small data-live-overs="opponent"><%= opponentHasLiveInnings ? '(' + (match.opponent_overs || '0.0') + ' ov)' : '' %></small></strong>
+        </div>
+    </div>
+    <span class="match-footer home-live-footer">
+        <span class="home-live-footer-text">
+            <% if (tossSummary) { %>
+                <%= tossSummary %>
+            <% } else if (rcbHasLiveInnings || opponentHasLiveInnings) { %>
+                <%= t('site.live_score.batting_status', { team: opponentBatting ? oppDisplayName : t('site.rcb_team_name') }) %>
+            <% } else { %>
+                <%= t('site.live_score.match_about_to_begin') %>
+            <% } %>
+        </span>
+    </span>
+</a>
+
+<script>
+if (!window.__rcbLiveCardInit) {
+    window.__rcbLiveCardInit = true;
+    document.addEventListener('DOMContentLoaded', function () {
+        var cards = Array.prototype.slice.call(document.querySelectorAll('.live-match-card[data-state-url]'));
+        var strBatting = <%- JSON.stringify(t('site.live_score.batting')).replace(/</g, '\\u003c') %>;
+        var strFirst = <%- JSON.stringify(t('site.live_score.first_innings')).replace(/</g, '\\u003c') %>;
+        var strSecond = <%- JSON.stringify(t('site.live_score.second_innings')).replace(/</g, '\\u003c') %>;
+        var strYet = <%- JSON.stringify(t('site.live_score.yet_to_bat')).replace(/</g, '\\u003c') %>;
+
+        async function refreshCard(card) {
+            try {
+                var response = await fetch(card.dataset.stateUrl, { headers: { 'Accept': 'application/json' } });
+                if (!response.ok) throw new Error('Live match refresh failed (' + response.status + ').');
+                var snapshot = await response.json();
+                if (!snapshot.available) return;
+
+                ['rcb', 'opponent'].forEach(function (side) {
+                    var inningsNumber = Object.keys(snapshot.innings_sides || {}).find(function (number) {
+                        return snapshot.innings_sides[number] === side;
+                    });
+                    var innings = inningsNumber ? snapshot.innings && snapshot.innings[inningsNumber] : null;
+                    var hasScore = innings && (
+                        Number(inningsNumber) < Number(snapshot.innings_number)
+                        || side === snapshot.batting_side
+                        || innings.legal_balls
+                        || innings.runs
+                        || innings.wickets
+                    );
+                    var score = card.querySelector('[data-live-score="' + side + '"]');
+                    var overs = card.querySelector('[data-live-overs="' + side + '"]');
+                    var state = card.querySelector('[data-live-state="' + side + '"]');
+                    var team = card.querySelector('[data-live-side="' + side + '"]');
+
+                    if (score) score.textContent = hasScore ? (innings.runs || 0) + '-' + (innings.wickets || 0) : '-';
+                    if (overs) overs.textContent = hasScore ? '(' + (innings.overs || '0.0') + ' ov)' : '';
+                    if (state) state.textContent = side === snapshot.batting_side && snapshot.status === 'live'
+                        ? strBatting
+                        : (hasScore ? (Number(inningsNumber) === 1 ? strFirst : strSecond) : strYet);
+                    if (team) team.classList.toggle('batting', side === snapshot.batting_side);
+                });
+            } catch (error) {
+                console.error('Unable to refresh live match card.', error);
+            }
+        }
+
+        cards.forEach(function (card) {
+            refreshCard(card);
+            window.setInterval(function () { refreshCard(card); }, 6000);
+        });
+    });
+}
+</script>

@@ -1,0 +1,135 @@
+<%
+    const eb = innings.extras_breakdown || null;
+    let exB, exLb, exW, exNb;
+    if (eb) {
+        exB = Number(eb.byes || 0);
+        exLb = Number(eb.leg_byes || 0);
+        exW = Number(eb.wides || 0);
+        exNb = Number(eb.no_balls || 0);
+    } else {
+        exB = innings.extras > 4 ? 2 : 0;
+        exLb = innings.extras > 6 ? 2 : 0;
+        exW = Math.max(0, innings.extras - exB - exLb);
+        exNb = 0;
+    }
+    const inningsOvers = innings.overs || '0.0';
+%>
+
+<div class="bat-card">
+    <div class="bat-head">
+        <a class="bat-team" href="<%= teamSlug ? '/teams/profile/' + encodeURIComponent(teamSlug) : '#' %>"><%= teamName %></a>
+        <span class="bat-score"><%= innings.total %>-<%= innings.wickets %> <span>(<%= inningsOvers %> <%= t("site.scorecard.overs_short") %>)</span></span>
+    </div>
+
+    <div class="bat-scroll">
+        <div class="bat-cols">
+            <div><%= t('site.scorecard.batter') %></div><div><%= t('site.scorecard.r') %></div><div><%= t('site.scorecard.b') %></div><div><%= t('site.scorecard.fours') %></div><div><%= t('site.scorecard.sixes') %></div><div><%= t('site.scorecard.sr') %></div>
+        </div>
+
+        <% for (const bat of innings.batting) { %>
+            <div class="bat-row">
+                <div class="bat-player">
+                    <% if (bat.photo) { %>
+                        <img src="<%= bat.photo %>" alt="<%= bat.name %>" class="bat-photo">
+                    <% } else { %>
+                        <span class="bat-photo bat-photo-fallback"><%= String(bat.name || '').slice(0, 1).toUpperCase() %></span>
+                    <% } %>
+                    <div class="player-name-cell">
+                        <% if (bat.id) { %>
+                            <a href="/player/profile/<%= encodeURIComponent(slugify(bat.name)) %>" class="player-name-link"><%= bat.name %></a>
+                        <% } else { %>
+                            <span class="player-name-link"><%= bat.name %></span>
+                        <% } %>
+                        <div class="dismissal-text<%= bat.dismissal && bat.dismissal.toLowerCase() === 'batting' ? ' is-batting' : '' %>"><%= bat.dismissal %></div>
+                    </div>
+                </div>
+                <div class="bat-runs"><%= bat.runs %></div>
+                <div><%= bat.balls %></div>
+                <div><%= bat.fours %></div>
+                <div><%= bat.sixes %></div>
+                <div><%= bat.sr %></div>
+            </div>
+        <% } %>
+
+        <div class="bat-totalrow">
+            <span class="t-bold"><%= t('site.scorecard.extras') %></span>
+            <span class="t-muted"><strong><%= innings.extras %></strong> (<%= t("site.scorecard.ball_b") %> <%= exB %>, <%= t("site.scorecard.ball_lb") %> <%= exLb %>, <%= t("site.scorecard.ball_w") %> <%= exW %>, <%= t("site.scorecard.ball_nb") %> <%= exNb %>)</span>
+        </div>
+
+        <div class="bat-totalrow">
+            <span class="t-bold"><%= t('site.scorecard.total') %></span>
+            <span class="t-muted"><strong><%= innings.total %></strong> (<%= innings.wickets %> <%= t('site.scorecard.wickets') %>, <%= inningsOvers %> <%= t('site.scorecard.overs_short') %>)</span>
+        </div>
+
+        <% if (innings.did_not_bat && innings.did_not_bat.length > 0) { %>
+            <div class="bat-dnb">
+                <span class="bat-dnb-label"><%= t('site.scorecard.did_not_bat') %>:</span>
+                <span class="bat-dnb-list">
+                    <% innings.did_not_bat.forEach((dnb, idx) => { %>
+                        <% if (dnb.id) { %><a href="/player/profile/<%= encodeURIComponent(slugify(dnb.name)) %>" class="player-name-link"><%= dnb.name %></a><% } else { %><span class="player-name-link"><%= dnb.name %></span><% } %><%= idx < innings.did_not_bat.length - 1 ? ', ' : '' %>
+                    <% }) %>
+                </span>
+            </div>
+        <% } %>
+    </div>
+
+    <% if (innings.fow && innings.fow.length > 0) { %>
+        <div class="fow">
+            <div class="fow-cols"><div><%= t('site.scorecard.fall_of_wickets') %></div><div><%= t('site.scorecard.score') %></div><div><%= t('site.scorecard.overs') %></div></div>
+            <% for (const f of innings.fow) { %>
+                <div class="fow-row">
+                    <div>
+                        <% if (f.id) { %>
+                            <a href="/player/profile/<%= encodeURIComponent(slugify(f.name)) %>" class="player-name-link"><%= f.name %></a>
+                        <% } else { %>
+                            <span class="player-name-link"><%= f.name %></span>
+                        <% } %>
+                    </div>
+                    <div><%= f.score %></div>
+                    <div><%= f.over %></div>
+                </div>
+            <% } %>
+        </div>
+    <% } %>
+
+    <div class="bowl-block">
+        <div class="bowl-scroll">
+            <table class="bowl-table">
+                <thead>
+                    <tr>
+                        <th><%= t('site.scorecard.bowler') %></th>
+                        <th><%= t('site.scorecard.overs') %></th>
+                        <th><%= t('site.scorecard.maidens') %></th>
+                        <th><%= t('site.runs') %></th>
+                        <th><%= t('site.scorecard.wickets') %></th>
+                        <th><%= t('site.scorecard.wides') %></th>
+                        <th><%= t('site.scorecard.no_balls') %></th>
+                        <th><%= t('site.scorecard.economy') %></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% for (const bowl of innings.bowling) { %>
+                        <tr>
+                            <td>
+                                <div class="bowler-name-cell">
+                                    <% if (bowl.id) { %>
+                                        <a href="/player/profile/<%= encodeURIComponent(slugify(bowl.name)) %>" class="player-name-link"><%= bowl.name %></a>
+                                    <% } else { %>
+                                        <span class="player-name-link"><%= bowl.name %></span>
+                                    <% } %>
+                                </div>
+                            </td>
+                            <td><%= bowl.overs %></td>
+                            <td><%= bowl.maidens %></td>
+                            <td><%= bowl.runs %></td>
+                            <td class="t-teal"><%= bowl.wickets %></td>
+                            <td><%= bowl.wides %></td>
+                            <td><%= bowl.noballs %></td>
+                            <td><%= bowl.econ %></td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

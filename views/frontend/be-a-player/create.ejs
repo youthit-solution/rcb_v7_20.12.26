@@ -1,0 +1,362 @@
+<%
+  let phoneDigits = String((old && old.phone) || '').replace(/\D+/g, '');
+  if (phoneDigits.startsWith('88') && phoneDigits.length === 13) {
+    phoneDigits = phoneDigits.slice(2);
+  }
+  phoneDigits = phoneDigits.slice(0, 11);
+  const phoneDisplay = phoneDigits.length > 7
+    ? `${phoneDigits.slice(0, 4)} ${phoneDigits.slice(4, 7)} ${phoneDigits.slice(7)}`
+    : (phoneDigits.length > 4 ? `${phoneDigits.slice(0, 4)} ${phoneDigits.slice(4)}` : phoneDigits);
+  const oldVal = (key, fallback = '') => (old && old[key] !== undefined && old[key] !== null ? String(old[key]) : fallback);
+%>
+<%- include('../../partials/header', { pageTitle: t('site.be_a_player') }) %>
+    <section class="pr-section">
+        <div class="pr-blob pr-blob-1" aria-hidden="true"></div>
+        <div class="pr-blob pr-blob-2" aria-hidden="true"></div>
+
+        <div class="pr-wrap">
+            <div class="pr-title">
+                <span class="pr-eyebrow">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <%= t('site.be_a_player_page.eyebrow') %>
+                </span>
+                <h1><span class="pr-gradient"><%= t('site.be_a_player_page.lets_play') %></span></h1>
+            </div>
+
+            <div class="pr-layout pr-layout-centered">
+                <div class="pr-card">
+                    <% if (success) { %>
+                        <div class="pr-alert success">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <%= success %>
+                        </div>
+                    <% } %>
+
+                    <form method="POST" action="/be-a-player" enctype="multipart/form-data" class="pr-form">
+                        <!-- Honeypot (hidden from humans, bots fill it) -->
+                        <input type="text" name="_hp_url" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" aria-hidden="true">
+                        <input type="hidden" name="_started_at" id="startedAt">
+                        <div class="pr-upload-row">
+                            <label for="photo" class="pr-upload-area">
+                                <span class="pr-upload-ico">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                                </span>
+                                <span class="pr-upload-text"><%= t('site.be_a_player_page.click_upload') %></span>
+                                <span class="pr-upload-hint"><%= t('site.be_a_player_page.supported') %></span>
+                                <input type="file" name="photo" id="photo" accept="image/*">
+                            </label>
+                            <div class="pr-preview-col">
+                                <div class="pr-preview">
+                                    <img src="<%= asset('images/user_profile.webp') %>" alt="Preview" id="imagePreview">
+                                </div>
+                                <p class="pr-preview-label"><%= t('site.be_a_player_page.preview') %></p>
+                            </div>
+                        </div>
+                        <% if (errors && errors.photo) { %><p class="pr-error"><%= errors.photo %></p><% } %>
+
+                        <div class="pr-sec">
+                            <span class="pr-sec-num">01</span>
+                            <h3><%= t('site.be_a_player_page.personal_info') %></h3>
+                        </div>
+                        <div class="pr-grid">
+                            <div class="pr-field">
+                                <label><%= t('site.be_a_player_page.full_name') %> <em>*</em></label>
+                                <div class="pr-input-ico">
+                                    <span><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15.75 6.75a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.25a8.25 8.25 0 0115 0"/></svg></span>
+                                    <input type="text" name="name" value="<%= oldVal('name') %>" required>
+                                </div>
+                                <% if (errors && errors.name) { %><p class="pr-error"><%= errors.name %></p><% } %>
+                            </div>
+                            <div class="pr-field">
+                                <label><%= t('site.be_a_player_page.email') %> <span class="pr-optional">(Optional)</span></label>
+                                <div class="pr-input-ico">
+                                    <span><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg></span>
+                                    <input type="email" name="email" value="<%= oldVal('email') %>" pattern="[^@\s]+@[Gg][Mm][Aa][Ii][Ll]\.com" title="<%= t('site.be_a_player_page.email_format_error') %>">
+                                </div>
+                                <% if (errors && errors.email) { %><p class="pr-error"><%= errors.email %></p><% } %>
+                            </div>
+                            <div class="pr-field">
+                                <label><%= t('site.be_a_player_page.phone') %> <em>*</em></label>
+                                <div class="pr-phone-control">
+                                    <span class="pr-phone-prefix" aria-label="Bangladesh country code">
+                                        <span class="pr-bd-flag" aria-hidden="true"></span>
+                                        <span>+88</span>
+                                    </span>
+                                    <input type="tel" name="phone" id="phone" value="<%= phoneDisplay %>" placeholder="0171 234 5678" inputmode="tel" autocomplete="tel-national" pattern="01[0-9]{2}\s?[0-9]{3}\s?[0-9]{4}" maxlength="16" title="<%= t('site.be_a_player_page.phone_format_error') %>" required>
+                                </div>
+                                <% if (errors && errors.phone) { %><p class="pr-error"><%= errors.phone %></p><% } %>
+                            </div>
+                            <div class="pr-field">
+                                <label><%= t('site.be_a_player_page.dob') %> <em>*</em></label>
+                                <input type="date" name="dob" value="<%= oldVal('dob') %>" required>
+                                <% if (errors && errors.dob) { %><p class="pr-error"><%= errors.dob %></p><% } %>
+                            </div>
+                            <div class="pr-field">
+                                <label><%= t('site.be_a_player_page.preferred_role') %> <em>*</em></label>
+                                <select name="preferred_role" required>
+                                    <% for (const role of ['Batsman', 'Bowler', 'All-rounder', 'Wicketkeeper']) {
+                                        const roleKey = 'site.roles.' + role.toLowerCase().replace(/[-\s]/g, '_');
+                                    %>
+                                        <option value="<%= role %>" <%= oldVal('preferred_role', 'Batsman') === role ? 'selected' : '' %>><%= t(roleKey) %></option>
+                                    <% } %>
+                                </select>
+                                <% if (errors && errors.preferred_role) { %><p class="pr-error"><%= errors.preferred_role %></p><% } %>
+                            </div>
+                            <div class="pr-field">
+                                <label><%= t('site.be_a_player_page.jersey_size') %> <em>*</em></label>
+                                <select name="jersey_size" required>
+                                    <option value=""><%= t('site.be_a_player_page.select_jersey') %></option>
+                                    <% for (const size of ['S/36', 'M/38', 'L/40', 'XL/42', 'XXL/44']) { %>
+                                        <option value="<%= size %>" <%= oldVal('jersey_size') === size ? 'selected' : '' %>><%= size %></option>
+                                    <% } %>
+                                </select>
+                                <% if (errors && errors.jersey_size) { %><p class="pr-error"><%= errors.jersey_size %></p><% } %>
+                            </div>
+                            <div class="pr-field">
+                                <label><%= t('site.admin.batting_style') %></label>
+                                <select name="batting_style">
+                                    <% for (const opt of ['Right Handed', 'Left Handed']) { %>
+                                        <option value="<%= opt %>" <%= oldVal('batting_style', 'Right Handed') === opt ? 'selected' : '' %>><%= opt %></option>
+                                    <% } %>
+                                </select>
+                            </div>
+                            <div class="pr-field">
+                                <label><%= t('site.admin.bowling_style') %></label>
+                                <select name="bowling_style" id="registrationBowlingStyle">
+                                    <option value=""><%= t('site.admin.select_bowling_style') %></option>
+                                    <% for (const opt of ['Right Arm Fast', 'Right Arm Medium', 'Left Arm Fast', 'Left Arm Medium', 'Right Arm Off Break', 'Right Arm Leg Break', 'Left Arm Orthodox Spin', 'Left Arm Wrist Spin']) { %>
+                                        <option value="<%= opt %>" <%= oldVal('bowling_style') === opt ? 'selected' : '' %>><%= opt %></option>
+                                    <% } %>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="pr-sec">
+                            <span class="pr-sec-num">02</span>
+                            <h3><%= t('site.be_a_player_page.present_address') %></h3>
+                        </div>
+                        <div class="pr-grid">
+                            <div class="pr-field">
+                                <label><%= t('site.be_a_player_page.village') %> <em>*</em></label>
+                                <input type="text" name="present_village" id="present_village" value="<%= oldVal('present_village') %>">
+                                <% if (errors && errors.present_village) { %><p class="pr-error"><%= errors.present_village %></p><% } %>
+                            </div>
+                            <div class="pr-field">
+                                <label><%= t('site.admin.district') %> <em>*</em></label>
+                                <select name="present_district_id" id="present_district" required>
+                                    <option value=""><%= t('site.admin.select_district') %></option>
+                                    <% for (const district of districts) { %>
+                                        <option value="<%= district.id %>" <%= String(oldVal('present_district_id')) === String(district.id) ? 'selected' : '' %>><%= locale === 'bn' && district.name_bn ? district.name_bn : district.name %></option>
+                                    <% } %>
+                                </select>
+                                <% if (errors && errors.present_district_id) { %><p class="pr-error"><%= errors.present_district_id %></p><% } %>
+                            </div>
+                            <div class="pr-field">
+                                <label><%= t('site.admin.thana') %> <em>*</em></label>
+                                <select name="present_thana_id" id="present_thana" required disabled>
+                                    <option value=""><%= t('site.admin.select_thana') %></option>
+                                    <% for (const thana of thanas) { %>
+                                        <option value="<%= thana.id %>" data-district="<%= thana.parent_id %>" <%= String(oldVal('present_thana_id')) === String(thana.id) ? 'selected' : '' %>><%= locale === 'bn' && thana.name_bn ? thana.name_bn : thana.name %></option>
+                                    <% } %>
+                                </select>
+                                <% if (errors && errors.present_thana_id) { %><p class="pr-error"><%= errors.present_thana_id %></p><% } %>
+                            </div>
+                            <div class="pr-field">
+                                <label><%= t('site.admin.post_office') %> <em>*</em></label>
+                                <input type="text" name="present_post_office" value="<%= oldVal('present_post_office') %>">
+                            </div>
+                        </div>
+
+                        <div class="pr-sec pr-sec-permanent">
+                            <div class="pr-sec-permanent-heading">
+                                <span class="pr-sec-num">03</span>
+                                <h3><%= t('site.be_a_player_page.permanent_address') %></h3>
+                            </div>
+                            <label class="pr-same-check">
+                                <input type="checkbox" id="sameAsPresent" name="same_as_present" value="1" <%= oldVal('same_as_present') ? 'checked' : '' %>>
+                                <span><%= t('site.be_a_player_page.same_as_present') %></span>
+                            </label>
+                        </div>
+                        <div class="pr-grid" id="permanentGrid">
+                            <div class="pr-field">
+                                <label><%= t('site.be_a_player_page.village') %> <em>*</em></label>
+                                <input type="text" name="permanent_village" id="permanent_village" value="<%= oldVal('permanent_village') %>">
+                            </div>
+                            <div class="pr-field">
+                                <label><%= t('site.admin.district') %> <em>*</em></label>
+                                <select name="permanent_district_id" id="permanent_district">
+                                    <option value=""><%= t('site.admin.select_district') %></option>
+                                    <% for (const district of districts) { %>
+                                        <option value="<%= district.id %>" <%= String(oldVal('permanent_district_id')) === String(district.id) ? 'selected' : '' %>><%= locale === 'bn' && district.name_bn ? district.name_bn : district.name %></option>
+                                    <% } %>
+                                </select>
+                            </div>
+                            <div class="pr-field">
+                                <label><%= t('site.admin.thana') %> <em>*</em></label>
+                                <select name="permanent_thana_id" id="permanent_thana" disabled>
+                                    <option value=""><%= t('site.admin.select_thana') %></option>
+                                    <% for (const thana of thanas) { %>
+                                        <option value="<%= thana.id %>" data-district="<%= thana.parent_id %>" <%= String(oldVal('permanent_thana_id')) === String(thana.id) ? 'selected' : '' %>><%= locale === 'bn' && thana.name_bn ? thana.name_bn : thana.name %></option>
+                                    <% } %>
+                                </select>
+                                <% if (errors && errors.permanent_thana_id) { %><p class="pr-error"><%= errors.permanent_thana_id %></p><% } %>
+                            </div>
+                            <div class="pr-field">
+                                <label><%= t('site.admin.post_office') %> <em>*</em></label>
+                                <input type="text" name="permanent_post_office" id="permanent_post_office" value="<%= oldVal('permanent_post_office') %>">
+                            </div>
+                        </div>
+
+                        <div class="pr-sec">
+                            <span class="pr-sec-num">04</span>
+                            <h3><%= t('site.be_a_player_page.other_info') %></h3>
+                        </div>
+                        <div class="pr-grid">
+                            <div class="pr-field">
+                                <label><%= t('site.be_a_player_page.nationality') %> <em>*</em></label>
+                                <select name="nationality">
+                                    <option value="Bangladeshi"><%= t('site.be_a_player_page.bangladeshi') %></option>
+                                </select>
+                            </div>
+                            <div class="pr-field">
+                                <label><%= t('site.admin.religion') %> <em>*</em></label>
+                                <select name="religion">
+                                    <% for (const opt of ['Islam', 'Hinduism', 'Christianity', 'Buddhism', 'Other']) { %>
+                                        <option value="<%= opt %>" <%= oldVal('religion', 'Islam') === opt ? 'selected' : '' %>><%= opt %></option>
+                                    <% } %>
+                                </select>
+                            </div>
+                            <div class="pr-field">
+                                <label><%= t('site.admin.blood_group') %> <em>*</em></label>
+                                <select name="blood_group">
+                                    <option value=""><%= t('site.admin.select_blood_group') %></option>
+                                    <% for (const opt of ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-']) { %>
+                                        <option value="<%= opt %>" <%= oldVal('blood_group') === opt ? 'selected' : '' %>><%= opt %></option>
+                                    <% } %>
+                                </select>
+                            </div>
+                            <div class="pr-field">
+                                <label><%= t('site.be_a_player_page.height') %> <em>*</em></label>
+                                <input type="text" name="height" value="<%= oldVal('height') %>" placeholder="e.g. 5'8&quot;">
+                            </div>
+                            <div class="pr-field pr-span2">
+                                <label><%= t('site.be_a_player_page.facebook_id') %></label>
+                                <div class="pr-input-ico">
+                                    <span class="pr-fb-ico"><svg fill="currentColor" viewBox="0 0 24 24"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/></svg></span>
+                                    <input type="text" name="facebook_id" value="<%= oldVal('facebook_id') %>" placeholder="Facebook ID">
+                                </div>
+                            </div>
+                            <div class="pr-field pr-span2">
+                                <label><%= t('site.be_a_player_page.message') %></label>
+                                <textarea name="message" rows="4"><%= oldVal('message') %></textarea>
+                            </div>
+                        </div>
+
+                        <div class="pr-submit">
+                            <button type="submit">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <%= t('site.be_a_player_page.submit') %>
+                            </button>
+                            <div class="pr-note-row">
+                                <span><%= t('site.be_a_player_page.required_note') %></span>
+                                <span><%= t('site.be_a_player_page.privacy_note') %></span>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        document.getElementById('photo').addEventListener('change', function (e) {
+            var file = e.target.files[0];
+            var preview = document.getElementById('imagePreview');
+            if (file) {
+                var reader = new FileReader();
+                reader.onload = function (event) { preview.src = event.target.result; };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        document.getElementById('phone').addEventListener('input', function () {
+            var digits = this.value.replace(/\D/g, '');
+            if (digits.indexOf('88') === 0 && digits.length === 13) digits = digits.slice(2);
+            digits = digits.slice(0, 11);
+            this.value = digits.length > 7
+                ? digits.slice(0, 4) + ' ' + digits.slice(4, 7) + ' ' + digits.slice(7)
+                : (digits.length > 4 ? digits.slice(0, 4) + ' ' + digits.slice(4) : digits);
+        });
+
+        document.querySelector('[name="preferred_role"]').addEventListener('change', function () {
+            if (this.value === 'Bowler') document.getElementById('registrationBowlingStyle').value = 'Right Arm Medium';
+        });
+
+        function filterThanasByDistrict(districtId, targetId, preserveSelection) {
+            var target = document.getElementById(targetId);
+            if (!target) return;
+            var selectedValue = preserveSelection ? target.value : '';
+            var selectionIsValid = false;
+            target.disabled = !districtId;
+            Array.prototype.forEach.call(target.options, function (opt) {
+                if (!opt.value) return;
+                var belongsToDistrict = districtId && opt.getAttribute('data-district') === String(districtId);
+                opt.hidden = !belongsToDistrict;
+                opt.disabled = !belongsToDistrict;
+                if (belongsToDistrict && opt.value === selectedValue) selectionIsValid = true;
+            });
+            target.value = selectionIsValid ? selectedValue : '';
+        }
+
+        document.getElementById('present_district').addEventListener('change', function () {
+            filterThanasByDistrict(this.value, 'present_thana', false);
+        });
+        document.getElementById('permanent_district').addEventListener('change', function () {
+            filterThanasByDistrict(this.value, 'permanent_thana', false);
+        });
+
+        var permanentFields = ['permanent_village', 'permanent_district', 'permanent_thana', 'permanent_post_office'];
+        function lockPermanent(lock) {
+            permanentFields.forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) el.disabled = lock;
+            });
+        }
+
+        function copyPresentToPermanent() {
+            document.getElementById('permanent_village').value = document.getElementById('present_village').value;
+            document.getElementById('permanent_district').value = document.getElementById('present_district').value;
+            filterThanasByDistrict(document.getElementById('present_district').value, 'permanent_thana', false);
+            document.getElementById('permanent_thana').value = document.getElementById('present_thana').value;
+            document.getElementById('permanent_post_office').value = document.querySelector('input[name="present_post_office"]').value;
+            lockPermanent(true);
+        }
+
+        document.getElementById('sameAsPresent').addEventListener('change', function (e) {
+            if (e.target.checked) {
+                copyPresentToPermanent();
+            } else {
+                lockPermanent(false);
+                document.querySelector('input[name="permanent_village"]').value = '';
+                document.getElementById('permanent_district').value = '';
+                filterThanasByDistrict('', 'permanent_thana', false);
+                document.querySelector('input[name="permanent_post_office"]').value = '';
+            }
+        });
+
+        (function () {
+            var presentDistrict = document.getElementById('present_district');
+            var permanentDistrict = document.getElementById('permanent_district');
+            var sameAsPresent = document.getElementById('sameAsPresent');
+            filterThanasByDistrict(presentDistrict.value, 'present_thana', true);
+            filterThanasByDistrict(permanentDistrict.value, 'permanent_thana', true);
+            if (sameAsPresent.checked) copyPresentToPermanent();
+        })();
+
+        // Anti-spam: record how long the user spent on the form
+        (function(){
+            var el = document.getElementById('startedAt');
+            if (el) el.value = String(Date.now());
+        })();
+    </script>
+<%- include('../../partials/footer') %>

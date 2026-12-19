@@ -1,0 +1,446 @@
+<%
+  const isEdit = Boolean(user && user.id);
+  const pageTitleText = isEdit ? t('site.admin.edit_user', { name: user.name }) : t('site.admin.add_user');
+%>
+<%- include('../partials/layout-start', { pageTitle: pageTitleText, activeRoute: 'admin.users.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-user-cog apl-title-ico"></i> <%= pageTitleText %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li><a class="apl-crumb-link" href="/admin/users"><%= t('site.admin.users') %> /</a></li>
+            <li class="apl-crumb-current"><%= isEdit ? t('site.admin.edit') : t('site.admin.add_user') %></li>
+        </ol>
+    </nav>
+</div>
+
+<form method="POST" enctype="multipart/form-data" action="<%= isEdit ? ('/admin/users/' + user.id) : '/admin/users' %>" class="apf-card uf-form">
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><i class="fas fa-user uf-ico"></i> <%= t('site.admin.name') %> <span class="apf-required">*</span></label>
+            <input type="text" name="name" value="<%= user ? user.name : '' %>" required placeholder="e.g. Raj Ahmed">
+        </div>
+        <div class="apf-group">
+            <label><i class="fas fa-envelope uf-ico"></i> <%= t('site.admin.email') %> <span class="apf-required">*</span></label>
+            <input type="email" name="email" value="<%= user ? user.email : '' %>" required placeholder="user@example.com">
+        </div>
+    </div>
+
+    <div class="apf-row">
+        <div class="apf-group uf-pwd-wrap">
+            <label><i class="fas fa-lock uf-ico"></i> <%= t('site.admin.password') %> <% if (!isEdit) { %><span class="apf-required">*</span><% } %></label>
+            <div class="uf-pwd-field">
+                <input type="password" id="ufPassword" name="password" autocomplete="new-password" minlength="8" <%= isEdit ? '' : 'required' %> placeholder="<%= isEdit ? 'Leave blank to keep current password' : 'Minimum 8 characters' %>">
+                <button type="button" class="uf-pwd-toggle" id="ufPwdToggle" aria-label="Show or hide password"><i class="fas fa-eye"></i></button>
+            </div>
+            <div class="uf-meter" aria-hidden="true"><div class="uf-meter-fill" id="ufMeterFill"></div></div>
+            <p class="uf-meter-text" id="ufMeterText"><%= isEdit ? 'Leave blank to keep the current password.' : 'Use at least 8 characters — mix letters, numbers and symbols for a stronger password.' %></p>
+        </div>
+        <div class="apf-group">
+            <label><i class="fas fa-user-tag uf-ico"></i> <%= t('site.admin.role') %></label>
+            <select name="role_id" id="ufRoleSelect">
+                <% for (const role of roles) { %>
+                    <option value="<%= role.id %>" <%= user && Number(user.role_id) === role.id ? 'selected' : '' %>><%= role.name %></option>
+                <% } %>
+            </select>
+            <p class="uf-hint" id="ufRoleHint">Choosing a role suggests its permissions below — you can still customise them before saving.</p>
+        </div>
+    </div>
+
+    <div class="apf-group" style="margin-bottom:18px;">
+        <label><i class="fas fa-image uf-ico"></i> <%= t('site.admin.photo') %></label>
+        <div class="apf-upload">
+            <div class="apf-upload-btn-wrap">
+                <div class="apf-upload-btn">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <span><%= t('site.admin.choose_image') %></span>
+                </div>
+                <input type="file" id="userAvatar" name="avatarFile" accept="image/*">
+            </div>
+            <div class="apf-preview-wrap">
+                <% if (user && user.avatar) { %>
+                    <img id="userImagePreview" src="<%= asset(user.avatar) %>" alt="<%= user.name %>" class="apf-preview">
+                <% } else { %>
+                    <img id="userImagePreview" src="<%= asset('images/user_profile.png') %>" alt="Preview" class="apf-preview">
+                <% } %>
+            </div>
+        </div>
+        <div class="apf-file-name" id="userAvatarFileName"></div>
+    </div>
+
+    <% {
+      // Group permissions by their slug prefix for a cleaner picker
+      const permGroups = [
+        { key: 'core', label: 'Core', icon: 'fa-home', slugs: ['dashboard'] },
+        { key: 'content', label: 'Content & Media', icon: 'fa-newspaper', slugs: ['news', 'gallery', 'faqs'] },
+        { key: 'cricket', label: 'Cricket Operations', icon: 'fa-trophy', slugs: ['players', 'teams', 'tournaments', 'matches', 'squads', 'scoreboards', 'applications'] },
+        { key: 'setup', label: 'Setup & Settings', icon: 'fa-cog', slugs: ['locations', 'sponsors', 'sliders', 'role_icons', 'settings'] },
+        { key: 'admin', label: 'Administration', icon: 'fa-shield-alt', slugs: ['users', 'roles', 'permissions'] },
+      ];
+      const groupOf = (perm) => {
+        const slug = String(perm.slug || '');
+        for (const g of permGroups) { if (g.slugs.some((s) => slug === s || slug.startsWith(s + '.'))) return g.key; }
+        return 'other';
+      };
+      const grouped = {};
+      for (const perm of permissions) {
+        const key = groupOf(perm);
+        (grouped[key] = grouped[key] || []).push(perm);
+      }
+      const groupMeta = Object.fromEntries(permGroups.map((g) => [g.key, g]));
+      const orderedKeys = [...permGroups.map((g) => g.key).filter((k) => grouped[k]), ...(grouped.other ? ['other'] : [])];
+    %>
+    <div class="apf-group up-group" style="margin-bottom: 18px;">
+        <div class="up-head">
+            <label class="up-title"><i class="fas fa-key"></i> <%= t('site.admin.permissions') %></label>
+            <span class="up-count" id="permSelectedCount">0 selected</span>
+        </div>
+        <div class="up-hint"><%= t('site.admin.user_permissions_hint') %></div>
+
+        <div class="up-toolbar">
+            <div class="up-search-wrap">
+                <i class="fas fa-search"></i>
+                <input type="search" id="permSearch" placeholder="Search permissions…" autocomplete="off">
+            </div>
+            <button type="button" class="up-tool-btn" id="permSelectAll"><i class="fas fa-check-double"></i> Select all</button>
+            <button type="button" class="up-tool-btn" id="permSelectNone"><i class="fas fa-times"></i> Clear all</button>
+            <button type="button" class="up-tool-btn" id="permExpandAll"><i class="fas fa-chevron-down"></i> Expand</button>
+            <button type="button" class="up-tool-btn" id="permCollapseAll"><i class="fas fa-chevron-up"></i> Collapse</button>
+        </div>
+
+        <div class="up-progress">
+            <div class="up-progress-fill" id="permProgressFill"></div>
+        </div>
+
+        <div class="up-groups">
+        <% for (const gk of orderedKeys) {
+           const gm = groupMeta[gk] || { label: 'Other', icon: 'fa-folder-open' };
+           const items = grouped[gk];
+           const selCount = items.filter((p) => assignedPermissionIds.includes(p.id)).length;
+           const isAll = selCount === items.length && items.length > 0;
+        %>
+            <section class="up-section" data-up-section>
+                <header class="up-section-head">
+                    <button type="button" class="up-collapse-btn" data-up-collapse aria-expanded="true">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                    <span class="up-section-label"><i class="fas <%= gm.icon %>"></i> <%= gm.label %></span>
+                    <span class="up-section-count" data-up-count><%= selCount %> of <%= items.length %> selected</span>
+                    <button type="button" class="up-mini-btn" data-up-toggle-group data-state="<%= isAll ? 'all' : 'some' %>"><%= isAll ? 'Clear group' : 'Select group' %></button>
+                </header>
+                <div class="up-body">
+                    <div class="up-grid">
+                    <% for (const perm of items) {
+                       const checked = assignedPermissionIds.includes(perm.id);
+                    %>
+                        <label class="up-chip <%= checked ? 'is-checked' : '' %>" data-perm-item data-perm-text="<%= perm.name.toLowerCase() %> <%= String(perm.slug||'').toLowerCase() %>">
+                            <input type="checkbox" name="permissions[]" value="<%= perm.id %>" <%= checked ? 'checked' : '' %>>
+                            <span class="up-check"><i class="fas fa-check"></i></span>
+                            <span class="up-chip-label"><%= perm.name %></span>
+                        </label>
+                    <% } %>
+                    </div>
+                </div>
+            </section>
+        <% } %>
+        </div>
+        <p class="up-empty" id="permEmpty" hidden>No permissions match your search.</p>
+    </div>
+
+    <style>
+        .up-group{--up-border:#e2e8f0;--up-accent:#2563eb;--up-accent2:#7c3aed}
+        .up-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+        .up-title{font-size:15px;font-weight:700;color:#0f172a}
+        .up-title i{color:var(--up-accent);margin-right:6px}
+        .up-count{background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+        .up-hint{font-size:12.5px;color:#64748b;margin:0 0 12px;line-height:1.5}
+        .up-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+        .up-search-wrap{position:relative;flex:1 1 220px;min-width:180px}
+        .up-search-wrap i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:13px;pointer-events:none}
+        .up-search-wrap input{width:100%;height:38px;border:1px solid var(--up-border);border-radius:10px;padding:0 12px 0 36px;font-size:13.5px;background:#fff;transition:border-color .15s,box-shadow .15s}
+        .up-search-wrap input:focus{outline:none;border-color:var(--up-accent);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+        .up-tool-btn{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border:1px solid var(--up-border);border-radius:10px;background:#fff;font-size:13px;font-weight:600;color:#334155;cursor:pointer;transition:all .15s}
+        .up-tool-btn:hover{border-color:var(--up-accent);color:var(--up-accent);background:#eff6ff}
+        .up-groups{display:flex;flex-direction:column;gap:14px}
+        .up-progress{height:8px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin-bottom:14px}
+        .up-progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--up-accent),var(--up-accent2));border-radius:999px;transition:width .3s ease}
+        .up-section{border:1px solid var(--up-border);border-radius:14px;background:#f8fafc;overflow:hidden}
+        .up-section-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff;border-bottom:1px solid var(--up-border)}
+        .up-collapse-btn{width:28px;height:28px;border:1px solid var(--up-border);background:#f8fafc;border-radius:8px;color:#64748b;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;transition:all .2s;flex-shrink:0}
+        .up-collapse-btn:hover{color:var(--up-accent);border-color:var(--up-accent)}
+        .up-section.is-collapsed .up-collapse-btn i{transform:rotate(-90deg)}
+        .up-section.is-collapsed .up-body{display:none}
+        .up-section.is-collapsed .up-section-head{border-bottom:0}
+        .up-section-label{font-size:13px;font-weight:700;color:#1e293b;letter-spacing:.02em}
+        .up-section-label i{color:var(--up-accent);margin-right:6px}
+        .up-section-count{margin-left:auto;font-size:11.5px;font-weight:700;color:#64748b;background:#f1f5f9;border-radius:999px;padding:2px 9px}
+        .up-mini-btn{border:1px solid var(--up-border);background:#fff;border-radius:8px;font-size:11.5px;font-weight:700;color:#475569;padding:4px 10px;cursor:pointer;transition:all .15s}
+        .up-mini-btn:hover{border-color:var(--up-accent);color:var(--up-accent)}
+        .up-mini-btn[data-state="all"]{border-color:#fecaca;color:#b91c1c;background:#fef2f2}
+        .up-mini-btn[data-state="all"]:hover{border-color:#ef4444;color:#dc2626;background:#fee2e2}
+        .up-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;padding:12px}
+        .up-chip{display:flex;align-items:center;gap:9px;background:#fff;border:1.5px solid var(--up-border);border-radius:10px;padding:9px 11px;cursor:pointer;transition:all .15s;user-select:none}
+        .up-chip:hover{border-color:#93c5fd;transform:translateY(-1px);box-shadow:0 4px 12px rgba(15,23,42,.06)}
+        .up-chip input{position:absolute;opacity:0;pointer-events:none}
+        .up-check{flex-shrink:0;width:20px;height:20px;border-radius:6px;border:1.5px solid #cbd5e1;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;transition:all .15s;background:#fff}
+        .up-check i{opacity:0;transform:scale(.5);transition:all .15s}
+        .up-chip.is-checked{border-color:var(--up-accent);background:linear-gradient(120deg,#eff6ff,#f5f3ff)}
+        .up-chip.is-checked .up-check{background:linear-gradient(135deg,var(--up-accent),var(--up-accent2));border-color:transparent}
+        .up-chip.is-checked .up-check i{opacity:1;transform:scale(1)}
+        .up-chip-label{font-size:13px;font-weight:600;color:#1e293b;line-height:1.3}
+        .up-chip.is-checked .up-chip-label{color:#1e3a8a}
+        .up-empty{text-align:center;color:#64748b;font-size:13px;padding:18px 0 4px}
+        @media (max-width:640px){.up-grid{grid-template-columns:1fr 1fr}}
+        @media (max-width:420px){.up-grid{grid-template-columns:1fr}}
+    </style>
+
+    <script>
+        (function () {
+            var root = document.querySelector('.up-group');
+            if (!root) return;
+            var chips = Array.prototype.slice.call(root.querySelectorAll('[data-perm-item]'));
+            var countEl = document.getElementById('permSelectedCount');
+            var searchEl = document.getElementById('permSearch');
+            var emptyEl = document.getElementById('permEmpty');
+            var progressFill = document.getElementById('permProgressFill');
+
+            function refresh() {
+                chips.forEach(function (chip) {
+                    var cb = chip.querySelector('input[type="checkbox"]');
+                    chip.classList.toggle('is-checked', !!(cb && cb.checked));
+                });
+                root.querySelectorAll('[data-up-section]').forEach(function (sec) {
+                    var boxes = sec.querySelectorAll('input[type="checkbox"]');
+                    var n = 0;
+                    boxes.forEach(function (b) { if (b.checked) n++; });
+                    var c = sec.querySelector('[data-up-count]');
+                    if (c) c.textContent = n + ' of ' + boxes.length + ' selected';
+                    var btn = sec.querySelector('[data-up-toggle-group]');
+                    if (btn) {
+                        var all = boxes.length > 0 && n === boxes.length;
+                        btn.dataset.state = all ? 'all' : (n > 0 ? 'some' : 'none');
+                        btn.textContent = all ? 'Clear group' : 'Select group';
+                    }
+                });
+                var totalBoxes = root.querySelectorAll('input[type="checkbox"]').length;
+                var total = root.querySelectorAll('input[type="checkbox"]:checked').length;
+                if (countEl) countEl.textContent = total + ' of ' + totalBoxes + ' selected';
+                if (progressFill) progressFill.style.width = totalBoxes ? Math.round((total / totalBoxes) * 100) + '%' : '0%';
+            }
+
+            chips.forEach(function (chip) {
+                var cb = chip.querySelector('input[type="checkbox"]');
+                if (cb) cb.addEventListener('change', refresh);
+            });
+
+            function setAll(list, val) {
+                list.forEach(function (cb) { cb.checked = val; });
+                refresh();
+            }
+            var allBoxes = function () { return root.querySelectorAll('input[type="checkbox"]'); };
+
+            var selAll = document.getElementById('permSelectAll');
+            if (selAll) selAll.addEventListener('click', function () { setAll(allBoxes(), true); });
+            var selNone = document.getElementById('permSelectNone');
+            if (selNone) selNone.addEventListener('click', function () { setAll(allBoxes(), false); });
+
+            root.querySelectorAll('[data-up-toggle-group]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var sec = btn.closest('[data-up-section]');
+                    if (!sec) return;
+                    var boxes = sec.querySelectorAll('input[type="checkbox"]');
+                    var allChecked = boxes.length > 0 && Array.prototype.every.call(boxes, function (b) { return b.checked; });
+                    setAll(boxes, !allChecked);
+                });
+            });
+
+            root.querySelectorAll('[data-up-collapse]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var sec = btn.closest('[data-up-section]');
+                    if (!sec) return;
+                    var collapsed = sec.classList.toggle('is-collapsed');
+                    btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                });
+            });
+
+            function applySearch() {
+                var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+                var visible = 0;
+                root.querySelectorAll('[data-up-section]').forEach(function (sec) {
+                    var secVisible = 0;
+                    sec.querySelectorAll('[data-perm-item]').forEach(function (chip) {
+                        var hit = !q || (chip.getAttribute('data-perm-text') || '').indexOf(q) !== -1;
+                        chip.style.display = hit ? '' : 'none';
+                        if (hit) { visible++; secVisible++; }
+                    });
+                    sec.style.display = secVisible ? '' : 'none';
+                    // While searching, force-open matching groups so results are visible
+                    if (q && secVisible) sec.classList.remove('is-collapsed');
+                });
+                if (emptyEl) emptyEl.hidden = visible > 0;
+            }
+
+            if (searchEl) searchEl.addEventListener('input', applySearch);
+
+            // Expand all / Collapse all
+            var expandBtn = document.getElementById('permExpandAll');
+            if (expandBtn) expandBtn.addEventListener('click', function () {
+                root.querySelectorAll('[data-up-section]').forEach(function (sec) {
+                    sec.classList.remove('is-collapsed');
+                    var b = sec.querySelector('[data-up-collapse]');
+                    if (b) b.setAttribute('aria-expanded', 'true');
+                });
+            });
+            var collapseBtn = document.getElementById('permCollapseAll');
+            if (collapseBtn) collapseBtn.addEventListener('click', function () {
+                root.querySelectorAll('[data-up-section]').forEach(function (sec) {
+                    sec.classList.add('is-collapsed');
+                    var b = sec.querySelector('[data-up-collapse]');
+                    if (b) b.setAttribute('aria-expanded', 'false');
+                });
+            });
+
+            refresh();
+        })();
+    </script>
+    <% } %>
+
+    <div class="apf-group" style="margin-bottom: 18px;">
+        <label><%= t('site.admin.status') %></label>
+        <%- include('../partials/status-control', {
+            statusName: 'is_active',
+            statusId: 'userStatus',
+            statusActive: user ? Boolean(normalizeBool(user.is_active)) : true,
+        }) %>
+    </div>
+
+    <div class="apf-actions">
+        <a href="/admin/users" class="apf-cancel"><i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %></a>
+        <button type="submit" class="apf-submit"><i class="fas fa-save"></i> <%= isEdit ? t('site.admin.save') : t('site.admin.add_user') %></button>
+    </div>
+</form>
+
+<style>
+    .uf-form .uf-ico{color:#2563eb;margin-right:6px}
+    .uf-pwd-field{position:relative}
+    .uf-pwd-field input{padding-right:44px!important;width:100%}
+    .uf-pwd-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;background:transparent;color:#94a3b8;cursor:pointer;border-radius:8px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+    .uf-pwd-toggle:hover{color:#2563eb;background:#eff6ff}
+    .uf-meter{height:6px;border-radius:999px;background:#e2e8f0;margin-top:8px;overflow:hidden}
+    .uf-meter-fill{height:100%;width:0;border-radius:999px;background:#ef4444;transition:width .25s ease,background .25s ease}
+    .uf-meter-fill.is-weak{width:33%;background:#ef4444}
+    .uf-meter-fill.is-ok{width:66%;background:#f59e0b}
+    .uf-meter-fill.is-strong{width:100%;background:linear-gradient(90deg,#22c55e,#16a34a)}
+    .uf-meter-text{font-size:12px;color:#64748b;margin:6px 0 0;line-height:1.5}
+    .uf-hint{font-size:12px;color:#64748b;margin:6px 0 0;line-height:1.5}
+    .uf-avatar-row{display:flex;align-items:center;gap:10px}
+    .uf-avatar-img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #e2e8f0}
+    .uf-upload{display:flex;gap:16px;align-items:center;border:2px dashed #cbd5e1;border-radius:16px;padding:16px;background:#f8fafc;transition:border-color .15s,background .15s}
+    .uf-upload.is-dragover{border-color:#2563eb;background:#eff6ff}
+    .uf-upload-preview{flex-shrink:0}
+    .uf-preview-img{width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 4px 14px rgba(15,23,42,.15);display:block}
+    .uf-preview-ph{width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 4px 14px rgba(37,99,235,.3)}
+    .uf-upload-body{flex:1;min-width:0}
+    .uf-upload-title{font-size:15px;font-weight:700;color:#0f172a;margin:0 0 4px}
+    .uf-upload-hint{font-size:12.5px;color:#64748b;margin:0 0 10px;line-height:1.5}
+    .uf-upload-file{font-size:12.5px;color:#2563eb;font-weight:600;margin:0 0 10px;word-break:break-all}
+    .uf-upload-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .uf-btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid transparent;transition:all .15s}
+    .uf-btn-primary{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff}
+    .uf-btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(37,99,235,.3)}
+    .uf-btn-ghost{background:#fff;border-color:#e2e8f0;color:#b91c1c}
+    .uf-btn-ghost:hover{border-color:#fecaca;background:#fef2f2}
+    @media (max-width:560px){.uf-upload{flex-direction:column;text-align:center}.uf-upload-body{text-align:center}.uf-upload-actions{justify-content:center}}
+</style>
+
+<script>
+    (function () {
+        var pwd = document.getElementById('ufPassword');
+        var toggle = document.getElementById('ufPwdToggle');
+        var fill = document.getElementById('ufMeterFill');
+        var text = document.getElementById('ufMeterText');
+        var isEditMode = <%= isEdit ? 'true' : 'false' %>;
+
+        if (toggle && pwd) {
+            toggle.addEventListener('click', function () {
+                var show = pwd.type === 'password';
+                pwd.type = show ? 'text' : 'password';
+                toggle.innerHTML = '<i class="fas ' + (show ? 'fa-eye-slash' : 'fa-eye') + '"></i>';
+            });
+        }
+
+        function score(v) {
+            if (!v) return 0;
+            var s = 0;
+            if (v.length >= 8) s++;
+            if (v.length >= 12) s++;
+            if (/[a-z]/.test(v) && /[A-Z]/.test(v)) s++;
+            if (/\d/.test(v)) s++;
+            if (/[^A-Za-z0-9]/.test(v)) s++;
+            return s;
+        }
+
+        function updateMeter() {
+            if (!pwd || !fill || !text) return;
+            var v = pwd.value || '';
+            fill.className = 'uf-meter-fill';
+            if (!v) {
+                text.textContent = isEditMode
+                    ? 'Leave blank to keep the current password.'
+                    : 'Use at least 8 characters — mix letters, numbers and symbols for a stronger password.';
+                return;
+            }
+            var sc = score(v);
+            if (v.length < 8) {
+                fill.classList.add('is-weak');
+                text.textContent = 'Too short — use at least 8 characters.';
+            } else if (sc <= 2) {
+                fill.classList.add('is-weak');
+                text.textContent = 'Weak — add uppercase letters, numbers or symbols.';
+            } else if (sc <= 3) {
+                fill.classList.add('is-ok');
+                text.textContent = 'Okay — a longer mixed password would be stronger.';
+            } else {
+                fill.classList.add('is-strong');
+                text.textContent = 'Strong password.';
+            }
+        }
+        if (pwd) pwd.addEventListener('input', updateMeter);
+
+        // ---- Photo upload (preview + remove, styled like admin/player/add) ----
+        (function () {
+            var input = document.getElementById('userAvatar');
+            var preview = document.getElementById('userImagePreview');
+            var fileNameEl = document.getElementById('userAvatarFileName');
+            if (!input || !preview) return;
+
+            input.addEventListener('change', function () {
+                if (input.files && input.files[0]) {
+                    var file = input.files[0];
+                    var reader = new FileReader();
+                    reader.onload = function (e) { preview.src = e.target.result; };
+                    reader.readAsDataURL(file);
+                    if (fileNameEl) {
+                        fileNameEl.hidden = false;
+                        fileNameEl.textContent = 'Selected: ' + file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
+                    }
+                }
+            });
+        })();
+
+        // Role hint: selecting a role suggests its permissions (hint only, no auto-apply)
+        var roleSelect = document.getElementById('ufRoleSelect');
+        var roleHint = document.getElementById('ufRoleHint');
+        if (roleSelect && roleHint) {
+            roleSelect.addEventListener('change', function () {
+                var opt = roleSelect.options[roleSelect.selectedIndex];
+                roleHint.textContent = opt
+                    ? 'Permissions are configured separately below — "' + opt.textContent.trim() + '" is now selected.'
+                    : 'Choose a role, then customise permissions below.';
+            });
+        }
+    })();
+</script>
+
+<%- include('../partials/layout-end') %>

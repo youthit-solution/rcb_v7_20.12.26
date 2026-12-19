@@ -1,0 +1,226 @@
+<%
+  const isEdit = Boolean(team && team.id);
+  const pageTitleText = isEdit ? (t('site.admin.edit') + ' — ' + team.name) : t('site.admin.add_team');
+%>
+<%- include('../partials/layout-start', { pageTitle: pageTitleText, activeRoute: isEdit ? 'admin.teams.edit' : 'admin.teams.create' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-shield-alt apl-title-ico"></i> <%= isEdit ? t('site.admin.edit') : t('site.admin.add_team') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li><a class="apl-crumb-link" href="/admin/teams"><%= t('site.admin.total_teams') %> /</a></li>
+            <li class="apl-crumb-current"><%= isEdit ? t('site.admin.edit') : t('site.admin.add_team') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/teams" class="apl-tab">
+            <i class="fas fa-list"></i> <%= t('site.admin.manage_teams') %>
+        </a>
+        <a href="/admin/teams/create" class="apl-tab <%= !isEdit ? 'active' : '' %>">
+            <i class="fas fa-plus-circle"></i> <%= t('site.admin.add_team') %>
+        </a>
+    </div>
+</div>
+
+<form method="POST" id="teamForm" action="<%= isEdit ? ('/admin/teams/' + team.id) : '/admin/teams' %>" class="apf-card">
+    <h3 class="apf-card-title"><i class="fas fa-info-circle apf-title-ico"></i> <%= t('site.admin.team_information') %></h3>
+
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.name_en') %> <span class="apf-required">*</span></label>
+            <input type="text" name="name" id="name" value="<%= team ? team.name : '' %>" placeholder="e.g., Dhaka Tigers" required>
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.name_bn') %></label>
+            <input type="text" name="name_bn" id="name_bn" value="<%= team ? (team.name_bn || '') : '' %>" placeholder="ঢাকা টাইগার্স">
+        </div>
+    </div>
+
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.short_name') %></label>
+            <input type="text" name="short_name" maxlength="20" value="<%= team ? (team.short_name || '') : '' %>" placeholder="e.g., RCB">
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.short_name_bn') %></label>
+            <input type="text" name="short_name_bn" maxlength="20" value="<%= team ? (team.short_name_bn || '') : '' %>" placeholder="আরসিবি">
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.location') %></label>
+            <input type="text" name="location" value="<%= team ? (team.location || '') : '' %>" placeholder="Dhaka">
+        </div>
+    </div>
+
+    <div class="apf-group" style="margin-bottom:18px;">
+        <label><%= t('site.admin.team_players') %></label>
+        <input type="hidden" name="sync_players" value="1">
+        <div class="apf-ms" id="teamMultiSelect">
+            <div class="apf-ms-control" id="teamMsControl">
+                <div class="apf-ms-selected" id="teamMsSelected"></div>
+                <span class="apf-ms-placeholder" data-placeholder="<%= t('site.admin.select_players') %>"><%= t('site.admin.select_players') %></span>
+                <i class="fas fa-chevron-down apf-ms-arrow"></i>
+            </div>
+            <div class="apf-ms-dropdown" id="teamMsDropdown">
+                <input type="text" class="apf-ms-search" id="teamMsSearch" placeholder="<%= t('site.admin.search_players') %>..." autocomplete="off">
+                <div class="apf-ms-options" id="teamMsOptions">
+                    <% for (const p of (typeof players !== 'undefined' ? players : [])) { %>
+                        <div class="apf-ms-option" data-value="<%= p.id %>" data-name="<%= p.name %>" data-team="<%= p.team_name || '' %>" data-role="<%= p.role || '' %>">
+                            <span class="apf-ms-option-name"><%= p.name %></span>
+                            <% if (p.role) { %>
+                                <span class="apf-ms-option-role"><%= p.role %></span>
+                            <% } %>
+                            <span class="apf-ms-option-team"><%= p.team_name || t('site.admin.no_team') %></span>
+                        </div>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+        <div id="teamMsHidden"></div>
+        <p class="apf-hint"><%= t('site.admin.select_players_hint') %></p>
+    </div>
+
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.status') %></label>
+            <%- include('../partials/status-control', {
+                statusName: 'status',
+                statusId: 'teamStatus',
+                statusActive: team ? Boolean(normalizeBool(team.status)) : true,
+            }) %>
+        </div>
+    </div>
+
+    <div class="apf-actions">
+        <a href="/admin/teams" class="apf-cancel"><i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %></a>
+        <button type="reset" class="apf-reset"><i class="fas fa-undo-alt"></i> <%= t('site.admin.reset') %></button>
+        <button type="submit" class="apf-submit"><i class="fas fa-save"></i> <%= t('site.admin.save_team') %></button>
+    </div>
+</form>
+
+<script>
+(function () {
+    var initialSelected = <%- JSON.stringify((typeof presetPlayers !== 'undefined' ? presetPlayers : []).map(function (p) { return { id: String(p.id), name: p.name }; })) %>;
+    var selectedPlayers = initialSelected.slice();
+    var searchQuery = '';
+
+    function renderChips() {
+        var wrap = document.getElementById('teamMsSelected');
+        var hidden = document.getElementById('teamMsHidden');
+        var placeholder = document.querySelector('#teamMsControl .apf-ms-placeholder');
+        if (!wrap || !hidden) return;
+        wrap.innerHTML = '';
+        hidden.innerHTML = '';
+        selectedPlayers.forEach(function (p, i) {
+            var chip = document.createElement('span');
+            chip.className = 'apf-ms-chip';
+            chip.appendChild(document.createTextNode(p.name + ' '));
+            var removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'apf-ms-remove';
+            removeBtn.setAttribute('data-index', String(i));
+            removeBtn.innerHTML = '&times;';
+            chip.appendChild(removeBtn);
+            wrap.appendChild(chip);
+
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'player_ids[]';
+            input.value = p.id;
+            hidden.appendChild(input);
+        });
+        if (placeholder) placeholder.style.display = selectedPlayers.length ? 'none' : '';
+        applyVisibility();
+    }
+
+    function applyVisibility() {
+        document.querySelectorAll('#teamMsOptions .apf-ms-option').forEach(function (opt) {
+            var val = String(opt.getAttribute('data-value'));
+            var isSelected = selectedPlayers.some(function (p) { return p.id === val; });
+            opt.classList.toggle('selected', isSelected);
+            var hay = (
+                (opt.getAttribute('data-name') || '') + ' ' +
+                (opt.getAttribute('data-team') || '') + ' ' +
+                (opt.getAttribute('data-role') || '')
+            ).toLowerCase();
+            var matches = !searchQuery || hay.indexOf(searchQuery) >= 0;
+            opt.style.display = (isSelected || !matches) ? 'none' : '';
+        });
+    }
+
+    function toggleOption(opt) {
+        var id = String(opt.getAttribute('data-value'));
+        var name = opt.getAttribute('data-name') || '';
+        var idx = selectedPlayers.findIndex(function (p) { return p.id === id; });
+        if (idx >= 0) {
+            selectedPlayers.splice(idx, 1);
+        } else {
+            selectedPlayers.push({ id: id, name: name });
+        }
+        var search = document.getElementById('teamMsSearch');
+        searchQuery = '';
+        if (search) search.value = '';
+        renderChips();
+        var dropdown = document.getElementById('teamMsDropdown');
+        if (dropdown) dropdown.classList.add('open');
+        if (search) search.focus();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        renderChips();
+        var form = document.getElementById('teamForm');
+        var control = document.getElementById('teamMsControl');
+        var dropdown = document.getElementById('teamMsDropdown');
+        var search = document.getElementById('teamMsSearch');
+        if (control && dropdown) {
+            control.addEventListener('click', function () {
+                dropdown.classList.toggle('open');
+                if (dropdown.classList.contains('open') && search) search.focus();
+            });
+        }
+        document.addEventListener('click', function (e) {
+            var ms = document.getElementById('teamMultiSelect');
+            if (ms && dropdown && !ms.contains(e.target)) dropdown.classList.remove('open');
+        });
+        var optsWrap = document.getElementById('teamMsOptions');
+        if (optsWrap) {
+            optsWrap.addEventListener('click', function (e) {
+                var opt = e.target.closest('.apf-ms-option');
+                if (opt) toggleOption(opt);
+            });
+        }
+        var selWrap = document.getElementById('teamMsSelected');
+        if (selWrap) {
+            selWrap.addEventListener('click', function (e) {
+                var btn = e.target.closest('.apf-ms-remove');
+                if (btn) {
+                    e.stopPropagation();
+                    selectedPlayers.splice(parseInt(btn.getAttribute('data-index'), 10), 1);
+                    renderChips();
+                }
+            });
+        }
+        if (search) {
+            search.addEventListener('input', function () {
+                searchQuery = this.value.toLowerCase();
+                applyVisibility();
+            });
+        }
+        if (form) {
+            form.addEventListener('reset', function () {
+                setTimeout(function () {
+                    selectedPlayers = initialSelected.slice();
+                    searchQuery = '';
+                    if (search) search.value = '';
+                    renderChips();
+                }, 0);
+            });
+        }
+    });
+})();
+</script>
+
+<%- include('../partials/layout-end') %>

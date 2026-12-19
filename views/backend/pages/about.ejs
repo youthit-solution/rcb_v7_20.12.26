@@ -1,0 +1,177 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.about_page'), activeRoute: 'admin.pages.about.edit' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-info-circle apl-title-ico"></i> <%= t('site.admin.about_page') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.about_page') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/pages/about" class="apl-tab active"><i class="fas fa-pen-to-square"></i> <%= t('site.admin.edit') %></a>
+    </div>
+    <div class="apl-tabs-actions">
+        <a href="/about" target="_blank" class="apl-exportbtn"><i class="fas fa-arrow-up-right-from-square"></i> <%= t('site.admin.view_page') %></a>
+    </div>
+</div>
+
+<form method="POST" action="/admin/pages/about" enctype="multipart/form-data">
+    <div class="apf-card">
+        <h3 class="apf-heading"><i class="fas fa-circle-info apf-heading-ico"></i> <%= t('site.admin.about_page') %></h3>
+
+        <div class="apf-group about-image-group">
+            <label><%= t('site.admin.about_image') %></label>
+            <div class="about-image-editor">
+                <img src="<%= asset(aboutImage) %>" alt="About" class="about-image-preview" id="aboutImagePreview">
+                <div class="about-image-controls">
+                    <input type="file" name="about_image" id="aboutImageInput" accept="image/*">
+                    <span class="apf-hint"><%= t('site.admin.about_image_hint') %></span>
+                    <label class="about-default-image">
+                        <input type="checkbox" name="reset_about_image" value="1">
+                        <span><%= t('site.admin.use_default_image') %></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <% for (const sec of sections) { %>
+            <div class="apf-row">
+                <div class="apf-group">
+                    <label><%= sec.label %> (EN)</label>
+                    <textarea name="<%= sec.key %>" rows="<%= sec.rows %>"><%= sec.en %></textarea>
+                </div>
+                <div class="apf-group">
+                    <label><%= sec.label %> (BN)</label>
+                    <textarea name="<%= sec.key %>_bn" rows="<%= sec.rows %>"><%= sec.bn %></textarea>
+                </div>
+            </div>
+        <% } %>
+
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.about.since') %></label>
+                <input type="text" name="about_since" value="<%= since %>">
+            </div>
+        </div>
+
+        <div class="about-custom-sections">
+            <div class="about-custom-sections-head">
+                <div>
+                    <h4><%= t('site.admin.about_custom_sections') %></h4>
+                    <p class="apf-hint"><%= t('site.admin.about_custom_sections_hint') %></p>
+                </div>
+                <button type="button" class="apf-stat-add" id="addAboutSectionBtn">
+                    <i class="fas fa-plus"></i> <%= t('site.admin.add_about_section') %>
+                </button>
+            </div>
+            <div id="aboutCustomSectionsList">
+                <% (customSections || []).forEach((sec, idx) => { %>
+                    <div class="about-custom-section" data-section-idx="<%= idx %>">
+                        <div class="about-custom-section-head">
+                            <strong><%= t('site.admin.about_section') %> #<span class="sec-num"><%= idx + 1 %></span></strong>
+                            <button type="button" class="apf-stat-del remove-about-section" title="<%= t('site.admin.remove') %>">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="apf-row">
+                            <div class="apf-group">
+                                <label><%= t('site.admin.about_section_title') %> (EN)</label>
+                                <input type="text" name="custom_sections[<%= idx %>][title]" value="<%= sec.title || '' %>">
+                            </div>
+                            <div class="apf-group">
+                                <label><%= t('site.admin.about_section_title') %> (BN)</label>
+                                <input type="text" name="custom_sections[<%= idx %>][title_bn]" value="<%= sec.title_bn || '' %>">
+                            </div>
+                        </div>
+                        <div class="apf-row">
+                            <div class="apf-group">
+                                <label><%= t('site.admin.about_section_body') %> (EN)</label>
+                                <textarea name="custom_sections[<%= idx %>][body]" rows="3"><%= sec.body || '' %></textarea>
+                            </div>
+                            <div class="apf-group">
+                                <label><%= t('site.admin.about_section_body') %> (BN)</label>
+                                <textarea name="custom_sections[<%= idx %>][body_bn]" rows="3"><%= sec.body_bn || '' %></textarea>
+                            </div>
+                        </div>
+                    </div>
+                <% }) %>
+            </div>
+        </div>
+
+        <div class="apf-actions">
+            <a href="/admin" class="apf-cancel"><i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %></a>
+            <button type="submit" class="apf-submit"><i class="fas fa-save"></i> <%= t('site.admin.save') %></button>
+        </div>
+    </div>
+</form>
+
+<script>
+(function () {
+    var imgInp = document.getElementById('aboutImageInput');
+    var imgPrev = document.getElementById('aboutImagePreview');
+    if (imgInp && imgPrev) {
+        imgInp.addEventListener('change', function () {
+            var file = imgInp.files && imgInp.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function (ev) { imgPrev.src = ev.target.result; };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    var list = document.getElementById('aboutCustomSectionsList');
+    var addBtn = document.getElementById('addAboutSectionBtn');
+    var secLabel = <%- JSON.stringify(t('site.admin.about_section')) %>;
+    var titleLabel = <%- JSON.stringify(t('site.admin.about_section_title')) %>;
+    var bodyLabel = <%- JSON.stringify(t('site.admin.about_section_body')) %>;
+    var removeLabel = <%- JSON.stringify(t('site.admin.remove')) %>;
+
+    function reindexSections() {
+        var cards = list.querySelectorAll('.about-custom-section');
+        cards.forEach(function (card, idx) {
+            var numEl = card.querySelector('.sec-num');
+            if (numEl) numEl.textContent = String(idx + 1);
+            card.querySelectorAll('[name]').forEach(function (field) {
+                var n = field.getAttribute('name');
+                if (n) field.setAttribute('name', n.replace(/^custom_sections\[\d+\]/, 'custom_sections[' + idx + ']'));
+            });
+        });
+    }
+
+    if (addBtn && list) {
+        addBtn.addEventListener('click', function () {
+            var idx = list.querySelectorAll('.about-custom-section').length;
+            var wrap = document.createElement('div');
+            wrap.className = 'about-custom-section';
+            wrap.innerHTML =
+                '<div class="about-custom-section-head">' +
+                    '<strong>' + secLabel + ' #<span class="sec-num">' + (idx + 1) + '</span></strong>' +
+                    '<button type="button" class="apf-stat-del remove-about-section" title="' + removeLabel + '"><i class="fas fa-times"></i></button>' +
+                '</div>' +
+                '<div class="apf-row">' +
+                    '<div class="apf-group"><label>' + titleLabel + ' (EN)</label><input type="text" name="custom_sections[' + idx + '][title]" value=""></div>' +
+                    '<div class="apf-group"><label>' + titleLabel + ' (BN)</label><input type="text" name="custom_sections[' + idx + '][title_bn]" value=""></div>' +
+                '</div>' +
+                '<div class="apf-row">' +
+                    '<div class="apf-group"><label>' + bodyLabel + ' (EN)</label><textarea name="custom_sections[' + idx + '][body]" rows="3"></textarea></div>' +
+                    '<div class="apf-group"><label>' + bodyLabel + ' (BN)</label><textarea name="custom_sections[' + idx + '][body_bn]" rows="3"></textarea></div>' +
+                '</div>';
+            list.appendChild(wrap);
+        });
+
+        list.addEventListener('click', function (e) {
+            var btn = e.target.closest('.remove-about-section');
+            if (!btn) return;
+            var card = btn.closest('.about-custom-section');
+            if (card) card.remove();
+            reindexSections();
+        });
+    }
+})();
+</script>
+
+<%- include('../partials/layout-end') %>

@@ -1,0 +1,99 @@
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Session Expiry Warning Modal -->
+    <div class="session-expiry-modal hidden" id="sessionExpiryModal">
+        <div class="session-expiry-content">
+            <div class="session-expiry-icon">
+                <i class="fas fa-clock"></i>
+            </div>
+            <h3><%= t('site.admin.session_expiring') %></h3>
+            <p><%= t('site.admin.session_expiring_text', { minutes: '<span id="sessionExpiryMinutes">5</span>' }) %></p>
+            <div class="session-expiry-btns">
+                <button type="button" class="session-expiry-btn session-expiry-btn-primary" id="sessionExtendBtn">
+                    <%= t('site.admin.extend_session') %>
+                </button>
+                <button type="button" class="session-expiry-btn session-expiry-btn-secondary" onclick="document.getElementById('logoutFormTop').submit();">
+                    <%= t('site.admin.logout') %>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden logout form for topbar dropdown -->
+    <form id="logoutFormTop" method="POST" action="/admin/logout" style="display:none;"></form>
+
+    <script src="<%= asset('js/admin.js') %>?v=<%= typeof adminJsVersion !== 'undefined' ? adminJsVersion : jsVersion %>"></script>
+    <script src="<%= asset('js/admin-table.js') %>?v=<%= typeof adminTableJsVersion !== 'undefined' ? adminTableJsVersion : jsVersion %>"></script>
+    <script>
+        // ============================================================
+        // Tab-close auto-logout guard
+        // sessionStorage is per-tab and cleared when the tab/browser closes.
+        // - First load in a tab (marker missing, e.g. new tab or tab reopened
+        //   after close): tell the server to delete the session, then go to
+        //   the login page — never straight into the dashboard.
+        // - Same-tab reload/navigation (marker present): stay logged in.
+        // ============================================================
+        (function () {
+            var KEY = 'rcb_admin_tab_open';
+            try {
+                if (!window.sessionStorage.getItem(KEY)) {
+                    window.sessionStorage.setItem(KEY, '1');
+                    fetch('/admin/session/tab-close', { method: 'POST', credentials: 'same-origin', keepalive: true })
+                        .catch(function () {})
+                        .then(function () { window.location.replace('/admin/login'); });
+                }
+            } catch (e) {
+                // sessionStorage unavailable (blocked cookies) — fall through;
+                // the server-side session cookie governs the session.
+            }
+        })();
+
+        // Session expiry handling
+        document.addEventListener('DOMContentLoaded', function() {
+            var modal = document.getElementById('sessionExpiryModal');
+            var extendBtn = document.getElementById('sessionExtendBtn');
+            var minutesEl = document.getElementById('sessionExpiryMinutes');
+
+            if (extendBtn) {
+                extendBtn.addEventListener('click', async function() {
+                    try {
+                        var response = await fetch('/admin/session/extend', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            credentials: 'same-origin'
+                        });
+                        var data = await response.json();
+                        if (data.success) {
+                            modal.classList.add('hidden');
+                            location.reload();
+                        }
+                    } catch (e) {
+                        console.error('Failed to extend session:', e);
+                    }
+                });
+            }
+
+            // Auto-check session status periodically
+            setInterval(async function() {
+                try {
+                    var response = await fetch('/admin/session/status', {
+                        credentials: 'same-origin'
+                    });
+                    var data = await response.json();
+                    if (!data.authenticated) {
+                        window.location.href = '/admin/login';
+                    } else if (data.expiringSoon && modal) {
+                        if (minutesEl) minutesEl.textContent = Math.ceil(data.remainingMs / 60000);
+                        modal.classList.remove('hidden');
+                    }
+                } catch (e) {
+                    console.error('Session check failed:', e);
+                }
+            }, 30000); // Check every 30 seconds
+        });
+    </script>
+</body>
+</html>

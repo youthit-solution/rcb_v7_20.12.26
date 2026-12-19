@@ -1,0 +1,53 @@
+<%
+  const isEdit = Boolean(sponsor && sponsor.id);
+%>
+<%- include('../partials/layout-start', { pageTitle: isEdit ? t('site.admin.edit') : t('site.admin.add_sponsor'), activeRoute: 'admin.sponsors.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-handshake apl-title-ico"></i> <%= isEdit ? t('site.admin.edit') : t('site.admin.add_sponsor') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li><a class="apl-crumb-link" href="/admin/sponsors"><%= t('site.admin.sponsors') %> /</a></li>
+            <li class="apl-crumb-current"><%= isEdit ? t('site.admin.edit') : t('site.admin.add') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/sponsors" class="apl-tab <%= isEdit ? 'active' : '' %>"><i class="fas fa-list"></i> <%= t('site.admin.manage_sponsors') %></a>
+        <a href="/admin/sponsors/create" class="apl-tab <%= isEdit ? '' : 'active' %>"><i class="fas fa-plus-circle"></i> <%= t('site.admin.add_sponsor') %></a>
+    </div>
+</div>
+
+<form method="POST" class="apf-card" action="<%= isEdit ? ('/admin/sponsors/' + sponsor.id) : '/admin/sponsors' %>">
+    <h3 class="apf-heading"><i class="fas fa-info-circle apf-heading-ico"></i> <%= t('site.admin.sponsor_information') %></h3>
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.name') %> <span class="apf-required">*</span></label>
+            <input type="text" name="name" value="<%= sponsor ? sponsor.name : '' %>" required placeholder="<%= t('site.admin.name') %>">
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.name_bn') %></label>
+            <input type="text" name="name_bn" value="<%= sponsor ? (sponsor.name_bn || '') : '' %>" placeholder="<%= t('site.admin.name_bn') %>">
+        </div>
+    </div>
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.website') %></label>
+            <input type="url" name="website" value="<%= sponsor ? (sponsor.website || '') : '' %>" placeholder="https://">
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.sort_order') %></label>
+            <input type="number" name="sort_order" value="<%= sponsor ? (sponsor.sort_order ?? 0) : 0 %>">
+        </div>
+    </div>
+    <div class="apf-actions">
+        <a href="/admin/sponsors" class="apf-cancel"><i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %></a>
+        <button type="reset" class="apf-reset"><i class="fas fa-undo-alt"></i> <%= t('site.admin.reset') %></button>
+        <button type="submit" class="apf-submit"><i class="fas fa-save"></i> <%= t('site.admin.save') %></button>
+    </div>
+</form>
+
+<%- include('../partials/layout-end') %>

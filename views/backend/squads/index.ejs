@@ -1,0 +1,149 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.squad'), activeRoute: 'admin.squads.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-users-viewfinder apl-title-ico"></i> <%= t('site.admin.squad') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.squad') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/squads" class="apl-tab active">
+            <i class="fas fa-list"></i> <%= t('site.admin.manage_squads') %>
+        </a>
+        <a href="/admin/squads/create" class="apl-tab">
+            <i class="fas fa-plus-circle"></i> <%= t('site.admin.add_squad') %>
+        </a>
+    </div>
+    <a href="/admin/squads/create" class="apl-addbtn">
+        <i class="fas fa-plus-circle"></i> <%= t('site.admin.add_squad') %>
+    </a>
+</div>
+
+<div class="apl-card">
+    <div class="apl-filter-row">
+        <div class="apl-filters">
+            <label for="sqdLimit" class="apl-label"><%= t('site.admin.show') %></label>
+            <select id="sqdLimit" class="apl-entries-select">
+                <% for (const opt of [10, 25, 50, 100]) { %>
+                    <option value="<%= opt %>" <%= Number(filterLimit) === opt ? 'selected' : '' %>><%= opt %></option>
+                <% } %>
+            </select>
+            <span class="apl-label"><%= t('site.admin.entries') %></span>
+            <span class="apl-divider"></span>
+            <select id="sqdStatus" class="apl-filter-select">
+                <option value=""><%= t('site.admin.all_status') %></option>
+                <option value="upcoming" <%= filterStatus === 'upcoming' ? 'selected' : '' %>><%= t('site.admin.upcoming') %></option>
+                <option value="live" <%= filterStatus === 'live' ? 'selected' : '' %>><%= t('site.admin.live') %></option>
+                <option value="completed" <%= filterStatus === 'completed' ? 'selected' : '' %>><%= t('site.admin.completed') %></option>
+            </select>
+        </div>
+        <div class="apl-search-wrap">
+            <i class="fas fa-search"></i>
+            <input type="search" id="sqdSearch" class="apl-search-input" placeholder="<%= t('site.admin.search_by_name') %>" value="<%= filterSearch %>">
+        </div>
+    </div>
+
+    <div class="apl-scroll sqd-scroll-responsive">
+        <table class="sqd-table">
+            <thead>
+                <tr>
+                    <th style="width:46px;">#</th>
+                    <th style="width:82px;"><%= t('site.admin.match_no') %></th>
+                    <th><%= t('site.admin.tournament') %></th>
+                    <th><%= t('site.admin.match_name') %></th>
+                    <th><%= t('site.admin.teams') %></th>
+                    <th class="sqd-status-col"><%= t('site.admin.status') %></th>
+                    <th class="sqd-act-col"><%= t('site.admin.action') %></th>
+                </tr>
+            </thead>
+            <tbody id="sqdTableBody">
+                <% if (matches.items.length) { %>
+                    <% matches.items.forEach((row, idx) => {
+                      const match = row.match;
+                      const matchNo = match.match_number ? String(match.match_number).padStart(4, '0') : '—';
+                    %>
+                        <tr>
+                            <td data-label="#"><span><%= matches.firstItem + idx %></span></td>
+                            <td data-label="<%= t('site.admin.match_no') %>"><span class="apl-match-no"><%= matchNo %></span></td>
+                            <td data-label="<%= t('site.admin.tournament') %>" class="apl-muted"><%= row.tournamentName || '—' %></td>
+                            <td data-label="<%= t('site.admin.match_name') %>">
+                                <div class="apl-match-name"><%= match.match_name || ('RCB vs ' + row.oppName) %></div>
+                            </td>
+                            <td data-label="<%= t('site.admin.teams') %>">
+                                <div class="apl-team-col">
+                                    <a href="/admin/squads/<%= match.id %>/edit?team=rcb" class="apl-team-name apl-team-link" title="Edit Real Challenger Boys Squad">RCB</a>
+                                    <span class="apl-vs-badge">VS</span>
+                                    <a href="/admin/squads/<%= match.id %>/edit?team=opponent" class="apl-team-name apl-team-link" title="Edit <%= row.oppName %> Squad"><%= row.oppName %></a>
+                                </div>
+                            </td>
+                            <td data-label="<%= t('site.admin.status') %>" class="sqd-status-cell">
+                                <span class="apl-status-badge <%= match.status %>">
+                                    <span class="status-dot <%= match.status %>"></span><%= match.status.charAt(0).toUpperCase() + match.status.slice(1) %>
+                                </span>
+                            </td>
+                            <td data-label="<%= t('site.admin.action') %>" class="sqd-act-cell">
+                                <div class="apl-acts">
+                                    <a href="/admin/squads/<%= match.id %>/edit" class="apl-act apl-act-edit" title="<%= t('site.admin.edit_squad') %>">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"/><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z"/><path d="M16 5l3 3"/></svg>
+                                        <span class="apl-act-btn-label"><%= t('site.admin.edit') %></span>
+                                    </a>
+                                    <form method="POST" action="/admin/squads/<%= match.id %>/delete" class="apl-act-form" data-confirm="<%= t('site.admin.squad_delete_confirm') %>">
+                                        <button type="submit" class="apl-act apl-act-delete" title="<%= t('site.admin.delete') %>">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>
+                                            <span class="apl-act-btn-label"><%= t('site.admin.delete') %></span>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="7" class="apl-empty">
+                            <i class="fas fa-users-viewfinder"></i>
+                            <p><%= t('site.admin.no_data') %></p>
+                        </td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="apl-foot">
+        <div id="sqdEntriesInfo">
+            <p class="apl-info">
+                <%= t('site.admin.showing') %>
+                <span><%= matches.firstItem || 0 %></span>
+                <%= t('site.admin.to') %>
+                <span><%= matches.lastItem || 0 %></span>
+                <%= t('site.admin.of') %>
+                <span><%= matches.total %></span>
+                <%= t('site.admin.entries') %>
+            </p>
+        </div>
+        <div id="sqdPaginationNav">
+            <%- include('../partials/pagination', { paginator: matches }) %>
+        </div>
+    </div>
+</div>
+
+<script>
+adminLiveTable({
+    search: 'sqdSearch',
+    triggers: ['sqdStatus', 'sqdLimit'],
+    queryParams: [['search', 'sqdSearch'], ['status', 'sqdStatus']],
+    limit: 'sqdLimit',
+    pairs: [
+        ['#sqdTableBody', '#sqdTableBody'],
+        ['#sqdPaginationNav', '#sqdPaginationNav'],
+        ['#sqdEntriesInfo', '#sqdEntriesInfo']
+    ]
+});
+</script>
+
+<%- include('../partials/layout-end') %>

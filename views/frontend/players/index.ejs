@@ -1,0 +1,68 @@
+<%- include('../../partials/header', { pageTitle: t('site.players'), ogImage: (players.items && players.items[0]) ? store.getPlayerPhotoUrl(players.items[0]) : undefined }) %>
+    <div class="container players-page">
+        <div class="players-head">
+            <h1 class="players-title"><%= t('site.players') %></h1>
+            <div class="player-filters">
+                <a href="/players" class="filter-btn <%= role ? '' : 'active' %>"><%= t('site.all') %></a>
+                <a href="/players?role=Batsman" class="filter-btn <%= role === 'Batsman' ? 'active' : '' %>">&#127951; <%= t('site.roles.batsman') %></a>
+                <a href="/players?role=Bowler" class="filter-btn <%= role === 'Bowler' ? 'active' : '' %>">&#127919; <%= t('site.roles.bowler') %></a>
+                <a href="/players?role=All-rounder" class="filter-btn <%= role === 'All-rounder' ? 'active' : '' %>">&#9889; <%= t('site.roles.all_rounder') %></a>
+                <a href="/players?role=Wicketkeeper" class="filter-btn <%= role === 'Wicketkeeper' ? 'active' : '' %>">&#129524; <%= t('site.roles.wicketkeeper') %></a>
+                <% if (role) { %>
+                    <a href="/players" class="filter-btn clear-btn">&#10005; <%= t('site.clear') %></a>
+                <% } %>
+            </div>
+        </div>
+
+        <div class="pcard-grid">
+            <% if (players.items.length > 0) { %>
+                <% for (const player of players.items) {
+                    const photoUrl = store.getPlayerPhotoUrl(player);
+                    const roleIcon = store.getPlayerRoleIconPath(player);
+                    const pSlug = store.getPlayerSlug(player);
+                %>
+                    <div class="pcard">
+                        <div class="pcard-img-wrap">
+                            <% if (player.player_tag) { %>
+                                <span class="pcard-tag"><%= player.player_tag %></span>
+                            <% } %>
+
+                            <img src="<%= asset('images/logo2.png') %>" alt="" class="pcard-bg-logo" aria-hidden="true">
+
+                            <% if (photoUrl) { %>
+                                <img src="<%= photoUrl %>" alt="<%= player.name %>" class="pcard-player-img" loading="lazy">
+                            <% } else { %>
+                                <div class="pcard-initials"><%= store.getPlayerInitials(player) %></div>
+                            <% } %>
+
+                            <div class="pcard-overlay">
+                                <h4><%= t('site.player_stats') %></h4>
+                                <div class="pcard-stats">
+                                    <div class="pcard-stat"><span class="pcard-statnum"><%= player.matches_played %></span><span class="pcard-statlabel"><%= t('site.matches') %></span></div>
+                                    <div class="pcard-stat"><span class="pcard-statnum"><%= player.runs %></span><span class="pcard-statlabel"><%= t('site.runs') %></span></div>
+                                    <div class="pcard-stat"><span class="pcard-statnum"><%= player.wickets %></span><span class="pcard-statlabel"><%= t('site.wickets') %></span></div>
+                                </div>
+                                <a href="/player/profile/<%= encodeURIComponent(pSlug) %>" class="pcard-viewbtn"><%= t('site.view_profile') %> &rarr;</a>
+                            </div>
+                        </div>
+                        <div class="pcard-bottom">
+                            <div class="pcard-roleicon">
+                                <% if (roleIcon) { %>
+                                    <img src="<%= roleIcon %>" alt="" class="pcard-icon-img">
+                                <% } else { %>
+                                    <%- player.role === 'Bowler' ? '&#127919;' : (player.role === 'Wicketkeeper' ? '&#129524;' : (player.role === 'All-rounder' ? '&#9889;' : '&#127951;')) %>
+                                <% } %>
+                            </div>
+                            <div class="pcard-name"><%= store.getPlayerDisplayName(player, locale) %></div>
+                            <span class="pcard-rolepill"><%= store.getPlayerDisplayRole(player, locale) %></span>
+                        </div>
+                    </div>
+                <% } %>
+            <% } else { %>
+                <div class="card"><p class="muted"><%= t('site.no_players') %></p></div>
+            <% } %>
+        </div>
+
+        <%- include('../partials/pagination', { paginator: players }) %>
+    </div>
+<%- include('../../partials/footer') %>

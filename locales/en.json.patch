@@ -1,0 +1,13 @@
+{
+  "admin": {
+    "session_expiring": "Session Expiring Soon",
+    "session_expiring_text": "Your session will expire in <strong>{minutes} minutes</strong> due to inactivity. Would you like to extend it?",
+    "extend_session": "Extend Session",
+    "edit_user": "Edit User — {name}",
+    "add_user": "Add New User",
+    "user_management": "User Management",
+    "wrong_credentials": "Incorrect email or password.",
+    "account_inactive": "Your account is inactive. Contact the administrator.",
+    "session_expired": "Your session has expired. Please sign in again."
+  }
+}

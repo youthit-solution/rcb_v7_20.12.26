@@ -1,0 +1,278 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.settings'), activeRoute: 'admin.settings.edit' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-gear apl-title-ico"></i> Edit Settings</h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li class="apl-crumb-current">Edit Settings</li>
+        </ol>
+    </nav>
+</div>
+
+<form method="POST" action="/admin/settings" enctype="multipart/form-data" id="siteSettingsForm">
+    <div class="apf-card" style="margin-bottom:24px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid #f1f5f9;">
+            <h3 class="apf-heading" style="margin:0;padding:0;border:0;"><i class="fas fa-globe apf-heading-ico"></i> Edit Settings</h3>
+            <a href="/" target="_blank" class="apl-exportbtn"><i class="fas fa-arrow-up-right-from-square"></i> <%= t('site.admin.view_page') %></a>
+        </div>
+
+        <!-- Site Name & Email -->
+        <div class="apf-row">
+            <div class="apf-group">
+                <label for="site_name">Site Name</label>
+                <input type="text" id="site_name" name="site_name" value="<%= settings.siteName %>" placeholder="REAL CHALLENGER BOYS (RCB)">
+            </div>
+            <div class="apf-group">
+                <label for="site_name_bn">Site Name (Bangla)</label>
+                <input type="text" id="site_name_bn" name="site_name_bn" value="<%= settings.siteNameBn || '' %>" placeholder="রিয়েল চ্যালেঞ্জার বয়েজ (আরসিবি)">
+            </div>
+            <div class="apf-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" value="<%= settings.email %>" placeholder="Enter Email">
+            </div>
+        </div>
+
+        <!-- Site Logo & Fav Icon -->
+        <div class="apf-row">
+            <div class="apf-group">
+                <label for="logo">Logo</label>
+                <div class="apf-upload">
+                    <div class="apf-preview-wrap">
+                        <img src="<%= asset(settings.logo) %>" alt="Site Logo" class="apf-preview" id="logoPreviewImg" style="object-fit:contain;padding:4px;" data-default-src="<%= asset('images/logo.png') %>" data-current-src="<%= asset(settings.logo) %>">
+                    </div>
+                    <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:8px;">
+                        <input type="file" id="logo" name="logo" accept="image/*" style="padding:8px 12px;">
+                        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                            <span class="apf-file-name" id="logoFileName"><%= settings.logo %></span>
+                            <label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12px;font-weight:500;color:#dc2626;cursor:pointer;">
+                                <input type="checkbox" name="remove_logo" value="1" id="removeLogoChk" style="width:auto;accent-color:#dc2626;">
+                                Reset to default logo
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="apf-group">
+                <label for="favIcon">Fav Icon</label>
+                <div class="apf-upload">
+                    <div class="apf-preview-wrap">
+                        <img src="<%= asset(settings.favicon) %>" alt="Fav Icon" class="apf-preview" id="favIconPreviewImg" style="object-fit:contain;padding:6px;" data-default-src="<%= asset('images/favicon.png') %>" data-current-src="<%= asset(settings.favicon) %>">
+                    </div>
+                    <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:8px;">
+                        <input type="file" id="favIcon" name="favIcon" accept="image/*" style="padding:8px 12px;">
+                        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                            <span class="apf-file-name" id="favIconFileName"><%= settings.favicon %></span>
+                            <label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12px;font-weight:500;color:#dc2626;cursor:pointer;">
+                                <input type="checkbox" name="remove_favIcon" value="1" id="removeFavIconChk" style="width:auto;accent-color:#dc2626;">
+                                Reset to default favicon
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Address & Phone -->
+        <div class="apf-row">
+            <div class="apf-group">
+                <label for="address">Address</label>
+                <input type="text" id="address" name="address" value="<%= settings.addressEn %>" placeholder="Enter Address">
+            </div>
+            <div class="apf-group">
+                <label for="phone">Phone</label>
+                <input type="text" id="phone" name="phone" value="<%= settings.phone %>" placeholder="Enter Phone">
+            </div>
+        </div>
+
+        <!-- Social Media (Row 1: Facebook, Twitter, Youtube) -->
+        <h4 style="margin:24px 0 14px;font-size:14px;font-weight:600;color:#1f2937;display:flex;align-items:center;gap:8px;">
+            <i class="fas fa-share-nodes" style="color:#1d4ed8;"></i> Social Media Links
+        </h4>
+        <div class="apf-row apf-row-3">
+            <div class="apf-group">
+                <label for="facebook"><i class="fab fa-facebook" style="color:#1877f2;margin-right:4px;"></i> Facebook</label>
+                <input type="text" id="facebook" name="facebook" value="<%= settings.facebook %>" placeholder="Enter Facebook URL">
+            </div>
+            <div class="apf-group">
+                <label for="twitter"><i class="fab fa-twitter" style="color:#0ea5e9;margin-right:4px;"></i> Twitter</label>
+                <input type="text" id="twitter" name="twitter" value="<%= settings.twitter %>" placeholder="Enter Twitter URL">
+            </div>
+            <div class="apf-group">
+                <label for="youtube"><i class="fab fa-youtube" style="color:#dc2626;margin-right:4px;"></i> Youtube</label>
+                <input type="text" id="youtube" name="youtube" value="<%= settings.youtube %>" placeholder="Enter Youtube URL">
+            </div>
+        </div>
+
+        <!-- Social Media (Row 2: Instagram, LinkedIn, WhatsApp) -->
+        <div class="apf-row apf-row-3">
+            <div class="apf-group">
+                <label for="instagram"><i class="fab fa-instagram" style="color:#db2777;margin-right:4px;"></i> Instagram</label>
+                <input type="text" id="instagram" name="instagram" value="<%= settings.instagram %>" placeholder="Enter Instagram URL">
+            </div>
+            <div class="apf-group">
+                <label for="linkedin"><i class="fab fa-linkedin" style="color:#0a66c2;margin-right:4px;"></i> LinkedIn</label>
+                <input type="text" id="linkedin" name="linkedin" value="<%= settings.linkedin %>" placeholder="Enter LinkedIn URL">
+            </div>
+            <div class="apf-group">
+                <label for="whatsapp"><i class="fab fa-whatsapp" style="color:#16a34a;margin-right:4px;"></i> WhatsApp</label>
+                <input type="text" id="whatsapp" name="whatsapp" value="<%= settings.whatsapp %>" placeholder="Enter WhatsApp URL">
+            </div>
+        </div>
+
+        <!-- Additional / Custom Website Settings (Add / Minus / Edit / Delete) -->
+        <div style="margin-top:24px;padding-top:20px;border-top:1px solid #e5e7eb;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+                <div>
+                    <h4 style="margin:0;font-size:14px;font-weight:600;color:#1f2937;display:flex;align-items:center;gap:8px;">
+                        <i class="fas fa-plus-minus" style="color:#1d4ed8;"></i> Custom Settings (Add / Edit / Remove)
+                    </h4>
+                    <p class="apf-hint" style="margin:4px 0 0;">Add custom website metadata, extra links, or notes stored in site settings.</p>
+                </div>
+                <button type="button" class="apf-stat-add" id="addCustomSettingBtn" style="margin-top:0;">
+                    <i class="fas fa-plus"></i> Add Setting
+                </button>
+            </div>
+
+            <div class="apf-stat-wrap" style="margin-bottom:0;">
+                <table class="apf-stat-table" id="customSettingsTable">
+                    <thead>
+                        <tr>
+                            <th style="width:32%;">Key</th>
+                            <th>Value</th>
+                            <th style="width:54px;text-align:center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customSettingsBody">
+                        <% if (customSettings && customSettings.length > 0) { %>
+                            <% for (const item of customSettings) { %>
+                                <tr class="custom-setting-row">
+                                    <td><input type="text" name="custom_keys[]" value="<%= item.key %>" placeholder="e.g. footer_tagline"></td>
+                                    <td><input type="text" name="custom_values[]" value="<%= item.value || '' %>" placeholder="Enter value"></td>
+                                    <td style="text-align:center;">
+                                        <button type="button" class="apf-stat-del remove-custom-setting" title="Remove">
+                                            <i class="fas fa-minus"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            <% } %>
+                        <% } %>
+                    </tbody>
+                </table>
+                <div id="customSettingsEmpty" class="apf-hint" style="padding:10px 0;<%= (customSettings && customSettings.length > 0) ? 'display:none;' : '' %>">
+                    No custom settings yet. Click <strong>Add Setting</strong> to add one.
+                </div>
+            </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="apf-actions" style="justify-content:flex-end;">
+            <button type="reset" class="apf-reset" id="resetSettingsBtn">
+                <i class="fas fa-rotate-left"></i> Reset
+            </button>
+            <button type="submit" class="apf-submit">
+                <i class="fas fa-check-circle"></i> Update
+            </button>
+        </div>
+    </div>
+</form>
+
+<div class="apf-card">
+    <h3 class="apf-heading"><i class="fas fa-database apf-heading-ico"></i> <%= t('site.admin.database_backup') %></h3>
+    <div class="apf-hint" style="margin:-12px 0 16px;"><%= t('site.admin.database_backup_hint') %></div>
+    <div class="apl-tabs-actions">
+        <a href="/admin/database-export?format=sql" class="apl-addbtn">
+            <i class="fas fa-download"></i> <%= t('site.admin.download_sql') %>
+        </a>
+        <a href="/admin/database/export.json" class="apl-exportbtn">
+            <i class="fas fa-download"></i> Download Seed JSON
+        </a>
+    </div>
+</div>
+
+<script>
+(function () {
+    function bindImagePreview(inputId, previewId, fileLabelId, removeChkId) {
+        var input = document.getElementById(inputId);
+        var preview = document.getElementById(previewId);
+        var fileLabel = document.getElementById(fileLabelId);
+        var removeChk = document.getElementById(removeChkId);
+        if (!input || !preview) return;
+
+        input.addEventListener('change', function () {
+            var file = input.files && input.files[0];
+            if (file) {
+                var reader = new FileReader();
+                reader.onload = function (ev) {
+                    if (ev.target && ev.target.result) preview.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+                if (fileLabel) fileLabel.textContent = file.name;
+                if (removeChk) removeChk.checked = false;
+            }
+        });
+
+        if (removeChk) {
+            removeChk.addEventListener('change', function () {
+                if (removeChk.checked) {
+                    input.value = '';
+                    preview.src = preview.getAttribute('data-default-src') || preview.src;
+                    if (fileLabel) fileLabel.textContent = 'Default image will be restored';
+                } else {
+                    preview.src = preview.getAttribute('data-current-src') || preview.src;
+                }
+            });
+        }
+    }
+
+    bindImagePreview('logo', 'logoPreviewImg', 'logoFileName', 'removeLogoChk');
+    bindImagePreview('favIcon', 'favIconPreviewImg', 'favIconFileName', 'removeFavIconChk');
+
+    var addBtn = document.getElementById('addCustomSettingBtn');
+    var tbody = document.getElementById('customSettingsBody');
+    var emptyMsg = document.getElementById('customSettingsEmpty');
+
+    function syncEmptyState() {
+        if (!tbody || !emptyMsg) return;
+        emptyMsg.style.display = tbody.querySelectorAll('.custom-setting-row').length === 0 ? '' : 'none';
+    }
+
+    if (addBtn && tbody) {
+        addBtn.addEventListener('click', function () {
+            var tr = document.createElement('tr');
+            tr.className = 'custom-setting-row';
+            tr.innerHTML =
+                '<td><input type="text" name="custom_keys[]" value="" placeholder="e.g. footer_tagline"></td>' +
+                '<td><input type="text" name="custom_values[]" value="" placeholder="Enter value"></td>' +
+                '<td style="text-align:center;"><button type="button" class="apf-stat-del remove-custom-setting" title="Remove"><i class="fas fa-minus"></i></button></td>';
+            tbody.appendChild(tr);
+            syncEmptyState();
+            var firstInput = tr.querySelector('input');
+            if (firstInput) firstInput.focus();
+        });
+
+        tbody.addEventListener('click', function (e) {
+            var btn = e.target && e.target.closest ? e.target.closest('.remove-custom-setting') : null;
+            if (!btn) return;
+            var row = btn.closest('.custom-setting-row');
+            if (row) row.remove();
+            syncEmptyState();
+        });
+    }
+
+    var form = document.getElementById('siteSettingsForm');
+    if (form) {
+        form.addEventListener('reset', function () {
+            setTimeout(function () {
+                var lp = document.getElementById('logoPreviewImg');
+                var fp = document.getElementById('favIconPreviewImg');
+                if (lp) lp.src = lp.getAttribute('data-current-src') || lp.src;
+                if (fp) fp.src = fp.getAttribute('data-current-src') || fp.src;
+            }, 0);
+        });
+    }
+})();
+</script>
+
+<%- include('../partials/layout-end') %>

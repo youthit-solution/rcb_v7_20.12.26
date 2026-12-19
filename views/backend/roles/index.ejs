@@ -1,0 +1,42 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.roles'), activeRoute: 'admin.roles.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-user-tag apl-title-ico"></i> <%= t('site.admin.roles') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.roles') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-card">
+    <div class="apl-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th><%= t('site.admin.name_en') %></th>
+                    <th><%= t('site.admin.name_bn') %></th>
+                    <th><%= t('site.admin.users') %></th>
+                    <th><%= t('site.admin.permissions') %></th>
+                    <th><%= t('site.admin.sort_order') %></th>
+                </tr>
+            </thead>
+            <tbody>
+                <% for (let i = 0; i < roles.length; i++) { const r = roles[i]; %>
+                    <tr>
+                        <td><%= i + 1 %></td>
+                        <td><div class="apl-pname"><%= r.name %></div></td>
+                        <td class="apl-muted"><%= r.name_bn || '—' %></td>
+                        <td class="apl-muted"><%= r.userCount ?? 0 %></td>
+                        <td class="apl-muted"><%= r.permissionCount ?? 0 %></td>
+                        <td class="apl-muted"><%= r.sort_order %></td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<%- include('../partials/layout-end') %>

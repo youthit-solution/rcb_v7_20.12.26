@@ -1,0 +1,71 @@
+<%
+  const isEdit = Boolean(photo && photo.id);
+  const currentType = photo ? (photo.type || 'photo') : 'photo';
+%>
+<%- include('../partials/layout-start', { pageTitle: isEdit ? t('site.admin.edit') : t('site.admin.add_gallery'), activeRoute: 'admin.gallery.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-images apl-title-ico"></i> <%= isEdit ? t('site.admin.edit') : t('site.admin.add_gallery') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li><a class="apl-crumb-link" href="/admin/gallery"><%= t('site.admin.gallery') %> /</a></li>
+            <li class="apl-crumb-current"><%= isEdit ? t('site.admin.edit') : t('site.admin.add') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/gallery" class="apl-tab <%= isEdit ? 'active' : '' %>"><i class="fas fa-list"></i> <%= t('site.admin.manage_gallery') %></a>
+        <a href="/admin/gallery/create" class="apl-tab <%= isEdit ? '' : 'active' %>"><i class="fas fa-plus-circle"></i> <%= t('site.admin.add_gallery') %></a>
+    </div>
+</div>
+
+<form method="POST" class="apf-card" action="<%= isEdit ? ('/admin/gallery/' + photo.id) : '/admin/gallery' %>">
+    <h3 class="apf-heading"><i class="fas fa-info-circle apf-heading-ico"></i> <%= t('site.admin.gallery_information') %></h3>
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.type') %></label>
+            <select name="type" id="galleryType">
+                <option value="photo" <%= currentType === 'photo' ? 'selected' : '' %>><%= t('site.admin.photo') %></option>
+                <option value="video" <%= currentType === 'video' ? 'selected' : '' %>><%= t('site.admin.video') %></option>
+            </select>
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.date') %></label>
+            <input type="date" name="date" value="<%= photo && photo.date ? String(photo.date).slice(0, 10) : todayDate %>">
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.sort_order') %></label>
+            <input type="number" name="sort_order" value="<%= photo ? (photo.sort_order ?? 0) : 0 %>">
+        </div>
+    </div>
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.title') %></label>
+            <input type="text" name="title" value="<%= photo ? (photo.title || '') : '' %>" placeholder="<%= t('site.admin.title') %>">
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.title_bn') %></label>
+            <input type="text" name="title_bn" value="<%= photo ? (photo.title_bn || '') : '' %>" placeholder="<%= t('site.admin.title_bn') %>">
+        </div>
+    </div>
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.video_url') %></label>
+            <input type="text" name="video_code" value="<%= photo ? (photo.video_code || '') : '' %>" placeholder="https://www.youtube.com/watch?v=...">
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.image') %></label>
+            <input type="text" name="image" value="<%= photo ? (photo.image || '') : '' %>" placeholder="images/gallery/...">
+        </div>
+    </div>
+    <div class="apf-actions">
+        <a href="/admin/gallery" class="apf-cancel"><i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %></a>
+        <button type="reset" class="apf-reset"><i class="fas fa-undo-alt"></i> <%= t('site.admin.reset') %></button>
+        <button type="submit" class="apf-submit"><i class="fas fa-save"></i> <%= t('site.admin.save') %></button>
+    </div>
+</form>
+
+<%- include('../partials/layout-end') %>

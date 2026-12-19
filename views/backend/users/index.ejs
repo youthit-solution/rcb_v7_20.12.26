@@ -1,0 +1,98 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.users'), activeRoute: 'admin.users.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-users apl-title-ico"></i> <%= t('site.admin.users') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.users') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/users" class="apl-tab active">
+            <i class="fas fa-list"></i> <%= t('site.admin.users') %>
+        </a>
+        <a href="/admin/users/create" class="apl-tab">
+            <i class="fas fa-plus-circle"></i> <%= t('site.admin.add_user') %>
+        </a>
+    </div>
+    <a href="/admin/users/create" class="apl-addbtn">
+        <i class="fas fa-plus-circle"></i> <%= t('site.admin.add_user') %>
+    </a>
+</div>
+
+<div class="apl-card">
+    <div class="apl-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th><%= t('site.admin.photo') %></th>
+                    <th><%= t('site.admin.name') %></th>
+                    <th><%= t('site.admin.email') %></th>
+                    <th><%= t('site.admin.role') %></th>
+                    <th><%= t('site.admin.permissions') %></th>
+                    <th><%= t('site.admin.status') %></th>
+                    <th><%= t('site.admin.action') %></th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (users.length) { %>
+                    <% users.forEach((u, idx) => { %>
+                        <tr>
+                            <td><%= idx + 1 %></td>
+                            <td>
+                                <% if (u.avatarUrl) { %>
+                                    <img src="<%= u.avatarUrl %>" alt="<%= u.name %>" class="apl-thumb usr-avatar-img">
+                                <% } else { %>
+                                    <span class="apl-avatar-ph usr-avatar"><%= String(u.name || 'U').slice(0, 1).toUpperCase() %></span>
+                                <% } %>
+                            </td>
+                            <td>
+                                <div class="apl-pname"><%= u.name %></div>
+                            </td>
+                            <td class="apl-muted"><%= u.email %></td>
+                            <td>
+                                <span class="apl-role-badge role-c<%= u.roleId || 1 %>"><%= u.role %></span>
+                            </td>
+                            <td class="apl-muted"><%= u.permissionCount %> permissions</td>
+                            <td>
+                                <%- include('../partials/status-switch', {
+                                    statusResource: 'users',
+                                    statusId: u.id,
+                                    statusActive: Boolean(normalizeBool(u.is_active)),
+                                }) %>
+                            </td>
+                            <td>
+                                <div class="apl-acts">
+                                    <a href="/admin/users/<%= u.id %>/edit" class="apl-act apl-act-edit" title="<%= t('site.admin.edit') %>">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"/><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z"/><path d="M16 5l3 3"/></svg>
+                                    </a>
+                                    <% if (u.id !== 1) { %>
+                                        <form method="POST" action="/admin/users/<%= u.id %>/delete" class="apl-act-form" data-confirm="<%= t('site.admin.delete_confirm') %>">
+                                            <button type="submit" class="apl-act apl-act-delete" title="<%= t('site.admin.delete') %>">
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>
+                                            </button>
+                                        </form>
+                                    <% } %>
+                                </div>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="8" class="apl-empty">
+                            <i class="fas fa-users"></i>
+                            <p><%= t('site.admin.no_data') %></p>
+                        </td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<%- include('../partials/layout-end') %>

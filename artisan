@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+$rootDir = __DIR__;
+chdir($rootDir);
+
+$isWindows = DIRECTORY_SEPARATOR === '\\';
+$command = $argv[1] ?? 'serve';
+
+if (in_array($command, ['--help', '-h', 'help', 'list'], true)) {
+    echo "REAL CHALLENGER BOYS (RCB) - Local Server Launcher\n\n";
+    echo "Usage:\n";
+    echo "  php artisan serve [--port=3000]   Install packages if needed and start live server\n";
+    echo "  php artisan install               Install npm packages only\n\n";
+    exit(0);
+}
+
+function findNodeDir(bool $isWindows): ?string
+{
+    $probeCmd = $isWindows ? 'where node 2>nul' : 'command -v node 2>/dev/null';
+    $found = @shell_exec($probeCmd);
+    if (is_string($found) && trim($found) !== '') {
+        $lines = preg_split('/\r?\n/', trim($found));
+        if (!empty($lines[0]) && is_file(trim($lines[0]))) {
+            return dirname(trim($lines[0]));
+        }
+    }
+
+    $candidates = $isWindows
+        ? array_filter([
+            ($pf = getenv('ProgramFiles')) ? $pf . '\\nodejs\\node.exe' : null,
+            ($pfx86 = getenv('ProgramFiles(x86)')) ? $pfx86 . '\\nodejs\\node.exe' : null,
+            ($local = getenv('LOCALAPPDATA')) ? $local . '\\Programs\\nodejs\\node.exe' : null,
+            'C:\\Program Files\\nodejs\\node.exe',
+            'C:\\Program Files (x86)\\nodejs\\node.exe',
+        ])
+        : [
+            '/usr/local/bin/node',
+            '/opt/homebrew/bin/node',
+            '/usr/bin/node',
+        ];
+
+    foreach ($candidates as $exe) {
+        if (is_file($exe)) {
+            return dirname($exe);
+        }
+    }
+
+    return null;
+}
+
+$nodeDir = findNodeDir($isWindows);
+
+if ($nodeDir === null) {
+    fwrite(STDERR, "\n[ERROR] Node.js (node / npm) is not installed on this computer.\n\n");
+    fwrite(STDERR, "This project runs on Node.js + Express.\n");
+    fwrite(STDERR, "Please install Node.js (LTS) once:\n");
+    fwrite(STDERR, "  1. Download from: https://nodejs.org/\n");
+    if ($isWindows) {
+        fwrite(STDERR, "     (Or run in PowerShell/CMD: winget install OpenJS.NodeJS.LTS)\n");
+    }
+    fwrite(STDERR, "  2. Close and reopen Command Prompt in this folder.\n");
+    fwrite(STDERR, "  3. Run: php artisan serve   (or: npm install && npm run dev)\n\n");
+    exit(1);
+}
+
+$currentPath = getenv('PATH') ?: '';
+if ($currentPath === '' || stripos($currentPath, $nodeDir) === false) {
+    putenv('PATH=' . $nodeDir . PATH_SEPARATOR . $currentPath);
+}
+
+$npmBin = $isWindows ? 'npm.cmd' : 'npm';
+$tsxBin = $rootDir . DIRECTORY_SEPARATOR . 'node_modules' . DIRECTORY_SEPARATOR . '.bin' . DIRECTORY_SEPARATOR . ($isWindows ? 'tsx.cmd' : 'tsx');
+
+if ($command === 'install' || !is_dir($rootDir . DIRECTORY_SEPARATOR . 'node_modules') || !file_exists($tsxBin)) {
+    echo "Installing packages (npm install)...\n";
+    $installCode = 0;
+    passthru($npmBin . ' install', $installCode);
+    if ($installCode !== 0) {
+        fwrite(STDERR, "\n[ERROR] npm install failed (exit code {$installCode}).\n");
+        exit($installCode);
+    }
+    if ($command === 'install') {
+        echo "Packages installed successfully.\n";
+        exit(0);
+    }
+}
+
+if ($command !== 'serve') {
+    fwrite(STDERR, "Unsupported command '{$command}'. Use: php artisan serve\n");
+    exit(1);
+}
+
+$port = getenv('PORT') ?: '3000';
+foreach ($argv as $idx => $arg) {
+    if ($idx === 0) {
+        continue;
+    }
+    if (preg_match('/^--port=(\d+)$/', $arg, $m)) {
+        $port = $m[1];
+    }
+}
+
+putenv('PORT=' . $port);
+$_ENV['PORT'] = $port;
+
+echo "\n========================================================\n";
+echo " REAL CHALLENGER BOYS (RCB) - Live Server Starting\n";
+echo " Website     : http://127.0.0.1:{$port}\n";
+echo " Admin Panel : http://127.0.0.1:{$port}/admin\n";
+echo " Press Ctrl+C to stop the server.\n";
+echo "========================================================\n\n";
+
+$serveCode = 0;
+passthru($npmBin . ' run dev', $serveCode);
+exit($serveCode);

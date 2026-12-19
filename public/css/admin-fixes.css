@@ -1,0 +1,365 @@
+/* ============================================================
+   Admin Panel Fixes - Add to app.css or include separately
+   ============================================================ */
+
+/* 1. Fix avatar size in users table */
+.apl-thumb {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    border: 2px solid #e2e8f0 !important;
+}
+
+/* Fallback avatar placeholder */
+.apl-avatar-ph {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, #4B20DE, #00CEE5);
+    border-radius: 50%;
+}
+
+/* 2. Fix breadcrumb styling */
+.apl-crumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #6b7280;
+    list-style: none;
+    padding: 0;
+    margin: 4px 0 0;
+}
+.apl-crumb-link {
+    color: #6b7280;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+.apl-crumb-link:hover {
+    color: #1d4ed8;
+}
+.apl-crumb-current {
+    color: #1f2937;
+    font-weight: 500;
+}
+
+/* 3. Admin login form improvements */
+.admin-login-body {
+    background: linear-gradient(135deg, #f2f6fc 0%, #e0e7ef 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+.login-wrapper {
+    width: 100%;
+    max-width: 420px;
+}
+.login-card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 2.5rem 2rem;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.1);
+    position: relative;
+    overflow: hidden;
+}
+.card-glow {
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(0, 206, 229, 0.1));
+    animation: glowRotate 8s linear infinite;
+}
+@keyframes glowRotate {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+.login-header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+    position: relative;
+    z-index: 1;
+}
+.logo-wrapper {
+    margin-bottom: 1rem;
+}
+.logo-img {
+    width: 70px;
+    height: 70px;
+}
+.login-header h2 {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #1f2937;
+    margin: 0 0 0.25rem;
+}
+.login-header h2 span {
+    color: #1d4ed8;
+}
+.subtitle {
+    color: #6b7280;
+    font-size: 0.95rem;
+    margin: 0;
+}
+.divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #e2e8f0, transparent);
+    margin: 1.5rem 0;
+}
+.alert-error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    padding: 12px 16px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    margin-bottom: 1.25rem;
+}
+.form-group {
+    margin-bottom: 1.25rem;
+}
+.form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 6px;
+}
+.required {
+    color: #dc2626;
+}
+.input-group {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.input-group .icon {
+    position: absolute;
+    left: 14px;
+    color: #9ca3af;
+    font-size: 15px;
+    z-index: 2;
+}
+.input-group input {
+    width: 100%;
+    padding: 12px 14px 12px 44px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    font-size: 14px;
+    color: #1f2937;
+    background: #fff;
+    transition: all 0.2s;
+    box-sizing: border-box;
+}
+.input-group input:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+}
+.toggle-password {
+    position: absolute;
+    right: 12px;
+    background: none;
+    border: none;
+    color: #9ca3af;
+    cursor: pointer;
+    padding: 4px;
+    font-size: 14px;
+    transition: color 0.2s;
+}
+.toggle-password:hover {
+    color: #4B20DE;
+}
+.form-options {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+}
+.remember {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #4b5563;
+    cursor: pointer;
+}
+.remember input {
+    accent-color: #1d4ed8;
+    width: 16px;
+    height: 16px;
+}
+.forgot-link {
+    font-size: 13px;
+    color: #1d4ed8;
+    text-decoration: none;
+    font-weight: 500;
+}
+.forgot-link:hover {
+    text-decoration: underline;
+}
+.btn-login {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #1d4ed8, #1e40af);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+}
+.btn-login:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(29, 78, 216, 0.35);
+}
+.login-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #e2e8f0;
+    font-size: 13px;
+    color: #6b7280;
+}
+.login-footer a {
+    color: #6b7280;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.2s;
+}
+.login-footer a:hover {
+    color: #1d4ed8;
+}
+.login-footer .divider {
+    color: #d1d5db;
+}
+.waves, .floating-shapes {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+}
+.wave {
+    position: absolute;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(0, 206, 229, 0.08));
+    animation: waveFloat 15s ease-in-out infinite;
+}
+.wave-1 { width: 400px; height: 400px; top: -100px; right: -100px; animation-delay: 0s; }
+.wave-2 { width: 300px; height: 300px; bottom: -50px; left: -50px; animation-delay: -5s; }
+.wave-3 { width: 200px; height: 200px; top: 50%; left: 10%; animation-delay: -10s; }
+@keyframes waveFloat {
+    0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.5; }
+    50% { transform: translate(20px, 20px) scale(1.05); opacity: 0.8; }
+}
+.shape {
+    position: absolute;
+    border-radius: 50%;
+    animation: shapeFloat 20s ease-in-out infinite;
+}
+.shape-1 { width: 80px; height: 80px; top: 15%; right: 5%; background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(0, 206, 229, 0.1)); animation-delay: 0s; }
+.shape-2 { width: 50px; height: 50px; bottom: 20%; left: 3%; background: linear-gradient(135deg, rgba(236, 72, 153, 0.1), rgba(251, 191, 36, 0.1)); animation-delay: -7s; }
+.shape-3 { width: 100px; height: 100px; top: 40%; right: 20%; background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(37, 99, 235, 0.1)); animation-delay: -14s; }
+@keyframes shapeFloat {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-15px) rotate(180deg); }
+}
+
+/* 4. Session expiry warning modal */
+.session-expiry-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    padding: 1rem;
+}
+.session-expiry-modal.hidden {
+    display: none;
+}
+.session-expiry-content {
+    background: #fff;
+    border-radius: 16px;
+    padding: 2rem;
+    max-width: 400px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+}
+.session-expiry-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #fef3c7;
+    color: #f59e0b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    margin-bottom: 1rem;
+}
+.session-expiry-content h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 0 0 0.5rem;
+}
+.session-expiry-content p {
+    color: #6b7280;
+    margin: 0 0 1.5rem;
+}
+.session-expiry-btns {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+}
+.session-expiry-btn {
+    padding: 10px 24px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+}
+.session-expiry-btn-primary {
+    background: linear-gradient(135deg, #1d4ed8, #1e40af);
+    color: #fff;
+}
+.session-expiry-btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.3);
+}
+.session-expiry-btn-secondary {
+    background: #f3f4f6;
+    color: #6b7280;
+    border: 1px solid #d1d5db;
+}
+.session-expiry-btn-secondary:hover {
+    background: #e5e7eb;
+    color: #1f2937;
+}

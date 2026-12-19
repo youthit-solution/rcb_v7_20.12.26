@@ -1,0 +1,35 @@
+<%- include('../../partials/header', { pageTitle: t('site.sponsors_page.title'), ogImage: (sponsors && sponsors[0] && sponsors[0].logo) ? asset(sponsors[0].logo) : undefined }) %>
+    <div class="container">
+        <div class="page-head">
+            <h1><%= t('site.sponsors_page.title') %></h1>
+            <p><%= t('site.sponsors_page.subtitle') %></p>
+        </div>
+
+        <div class="sponsor-grid">
+            <% if (sponsors.length > 0) { %>
+                <% for (const sponsor of sponsors) {
+                    const spName = locale === 'bn' && sponsor.name_bn ? sponsor.name_bn : sponsor.name;
+                %>
+                    <div class="card sponsor-card">
+                        <% if (sponsor.logo) { %>
+                            <img class="sponsor-logo" src="<%= asset(sponsor.logo) %>" alt="<%= spName %>" title="<%= spName %>" loading="lazy">
+                        <% } %>
+                        <% if (sponsor.website) { %>
+                            <a href="<%= sponsor.website %>" target="_blank" rel="noopener"><%= spName %></a>
+                        <% } else { %>
+                            <span><%= spName %></span>
+                        <% } %>
+                    </div>
+                <% } %>
+            <% } else { %>
+                <div class="card"><p class="muted"><%= t('site.no_sponsors') %></p></div>
+            <% } %>
+        </div>
+
+        <div class="card" style="margin-top: 2.5rem; text-align:center;">
+            <h2 style="margin-bottom:.5rem;"><%= t('site.sponsors_page.become') %></h2>
+            <% const _spEmail = (typeof siteConfig !== 'undefined' && siteConfig && siteConfig.email) ? siteConfig.email : 'info@rcb.com.bd'; %>
+            <p class="muted">Want to support the team? Email us at <a href="mailto:<%= _spEmail %>" style="color:var(--accent);"><%= _spEmail %></a></p>
+        </div>
+    </div>
+<%- include('../../partials/footer') %>

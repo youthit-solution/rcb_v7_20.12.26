@@ -1,0 +1,455 @@
+<%
+  const isEdit = Boolean(match && match.id);
+  const pageTitleText = isEdit ? t('site.admin.edit_match') : t('site.admin.add_match');
+  const firstSide = isEdit ? store.getFirstBattingSide(match) : 'rcb';
+  const rcbIdNum = rcbTeam ? Number(rcbTeam.id) : 1;
+  const oppIdNum = match && match.opponent_team_id ? Number(match.opponent_team_id) : 0;
+  const initialTeam1Id = (isEdit && firstSide === 'opponent' && oppIdNum) ? oppIdNum : rcbIdNum;
+  const initialTeam2Id = (isEdit && firstSide === 'opponent' && oppIdNum) ? rcbIdNum : oppIdNum;
+%>
+<%- include('../partials/layout-start', { pageTitle: pageTitleText, activeRoute: isEdit ? 'admin.matches.edit' : 'admin.matches.create' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-calendar-alt apl-title-ico"></i> <%= pageTitleText %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li><a class="apl-crumb-link" href="/admin/matches"><%= t('site.admin.matches') %> /</a></li>
+            <li class="apl-crumb-current"><%= isEdit ? t('site.admin.edit') : t('site.admin.add_match') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/matches" class="apl-tab">
+            <i class="fas fa-list"></i> <%= t('site.admin.manage_matches') %>
+        </a>
+        <a href="/admin/matches/create" class="apl-tab <%= !isEdit ? 'active' : '' %>">
+            <i class="fas fa-plus-circle"></i> <%= t('site.admin.add_match') %>
+        </a>
+    </div>
+</div>
+
+<form method="POST"
+      action="<%= isEdit ? ('/admin/matches/' + match.id) : '/admin/matches' %>"
+      id="matchForm"
+      class="apf-card">
+
+    <h3 class="apf-card-title"><i class="fas fa-info-circle apf-title-ico"></i> <%= t('site.admin.match_information') %></h3>
+
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.tournament') %> <span class="apf-required">*</span></label>
+            <select name="tournament_id" id="tournament_id" required>
+                <option value=""><%= t('site.admin.select_tournament') %></option>
+                <% for (const tournament of tournaments) { %>
+                    <option value="<%= tournament.id %>" <%= match && Number(match.tournament_id) === tournament.id ? 'selected' : '' %>><%= tournament.name %><%= tournament.season ? ' (' + tournament.season + ')' : '' %></option>
+                <% } %>
+            </select>
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.match_name') %> <span class="apf-required">*</span></label>
+            <input type="text" name="match_name" id="match_name" value="<%= match ? (match.match_name || '') : '' %>" placeholder="e.g: RCB Champions Trophy - Final" required>
+        </div>
+    </div>
+
+    <div class="apf-row apf-row-3">
+        <div class="apf-group">
+            <label><%= t('site.admin.date') %> <span class="apf-required">*</span></label>
+            <input type="date" name="match_date" id="match_date" value="<%= matchDateInput %>" required>
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.time') %> <span class="apf-required">*</span></label>
+            <input type="time" name="match_time" id="match_time" value="<%= matchTimeInput %>" required>
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.venue') %> <span class="apf-required">*</span></label>
+            <input type="text" name="venue" id="venue" value="<%= match ? (match.venue || '') : '' %>" placeholder="e.g: Shyamoli Shishu Park Maath, Shamoli, Dhaka" required>
+        </div>
+    </div>
+
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.teams') %> <span class="apf-required">*</span></label>
+            <div class="apf-team-select">
+                <select name="team_a_id" id="team_a_id" required <%= (!isEdit || !match || !match.tournament_id) ? 'disabled' : '' %>>
+                    <option value=""><%= t('site.admin.select_team_1') %></option>
+                </select>
+                <span class="apf-vs-divider">VS</span>
+                <select name="team_b_id" id="team_b_id" required <%= (!isEdit || !match || !match.tournament_id) ? 'disabled' : '' %>>
+                    <option value=""><%= t('site.admin.select_team_2') %></option>
+                </select>
+            </div>
+            <p class="apf-hint"><%= t('site.admin.match_teams_hint') %></p>
+        </div>
+    </div>
+
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.match_info') %> / <%= t('site.admin.description') %></label>
+            <div class="apf-match-table-tools">
+                <label for="matchTableRows">
+                    <%= t('site.admin.table_rows') %>
+                    <input type="number" id="matchTableRows" min="1" max="50" value="3">
+                </label>
+                <label for="matchTableColumns">
+                    <%= t('site.admin.table_columns') %>
+                    <input type="number" id="matchTableColumns" min="1" max="20" value="3">
+                </label>
+                <label for="matchTableWidth">
+                    <%= t('site.admin.table_width') %>
+                    <input type="number" id="matchTableWidth" min="10" max="100" value="100">
+                </label>
+                <label class="apf-match-table-header" for="matchTableHeader">
+                    <input type="checkbox" id="matchTableHeader" checked>
+                    <%= t('site.admin.table_header_row') %>
+                </label>
+                <button type="button" class="apf-match-table-insert" id="matchInsertTable">
+                    <i class="fas fa-table" aria-hidden="true"></i> <%= t('site.admin.insert_table') %>
+                </button>
+                <button type="button" class="apf-match-table-source" id="matchSourceToggle" aria-pressed="false" title="Code View">
+                    &lt;/&gt;
+                </button>
+                <span id="matchTableActionStatus" class="apf-match-table-status" role="status" aria-live="polite"></span>
+            </div>
+            <div class="apf-quill-container">
+                <div id="matchTableContextActions" class="apf-match-table-context" role="toolbar" aria-label="Table actions" style="display:none;">
+                    <button type="button" class="apf-match-table-action" id="matchAddTableRow" title="<%= t('site.admin.add_table_row') %>">
+                        <i class="fas fa-plus" aria-hidden="true"></i> <%= t('site.admin.add_table_row') %>
+                    </button>
+                    <button type="button" class="apf-match-table-action" id="matchAddTableColumn" title="<%= t('site.admin.add_table_column') %>">
+                        <i class="fas fa-plus" aria-hidden="true"></i> <%= t('site.admin.add_table_column') %>
+                    </button>
+                    <button type="button" class="apf-match-table-action" id="matchDeleteTableRow" title="<%= t('site.admin.delete_table_row') %>">
+                        <i class="fas fa-minus" aria-hidden="true"></i> <%= t('site.admin.delete_table_row') %>
+                    </button>
+                    <button type="button" class="apf-match-table-action" id="matchDeleteTableColumn" title="<%= t('site.admin.delete_table_column') %>">
+                        <i class="fas fa-minus" aria-hidden="true"></i> <%= t('site.admin.delete_table_column') %>
+                    </button>
+                    <button type="button" class="apf-match-table-action is-danger" id="matchDeleteTable" title="<%= t('site.admin.delete_table') %>">
+                        <i class="fas fa-trash" aria-hidden="true"></i> <%= t('site.admin.delete_table') %>
+                    </button>
+                </div>
+                <div id="quillEditor"></div>
+                <div id="matchInfoHtmlEditor" class="apf-html-editor" contenteditable="true" role="textbox" aria-multiline="true" style="display:none;"></div>
+                <textarea id="quillSource" class="apf-quill-source" style="display:none;" spellcheck="false"></textarea>
+            </div>
+            <p class="apf-match-info-hint"><%= t('site.admin.match_info_table_hint') %></p>
+            <textarea name="match_info" id="match_info" style="display:none;"><%= match ? sanitizeMatchInfo(match.match_info || '') : '' %></textarea>
+        </div>
+    </div>
+
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.status') %></label>
+            <div class="apf-radios">
+                <label class="apf-status-radio">
+                    <input type="radio" name="status" value="upcoming" <%= (!match || match.status === 'upcoming') ? 'checked' : '' %>>
+                    <span>⚡ <%= t('site.admin.upcoming') %></span>
+                </label>
+                <label class="apf-status-radio">
+                    <input type="radio" name="status" value="live" <%= match && match.status === 'live' ? 'checked' : '' %>>
+                    <span>🔥 <%= t('site.admin.live') %></span>
+                </label>
+                <label class="apf-status-radio">
+                    <input type="radio" name="status" value="completed" <%= match && match.status === 'completed' ? 'checked' : '' %>>
+                    <span>🏆 <%= t('site.admin.completed') %></span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <div class="apf-actions">
+        <a href="/admin/matches" class="apf-cancel">
+            <i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %>
+        </a>
+        <button type="button" id="resetMatchFormBtn" class="apf-reset">
+            <i class="fas fa-undo-alt"></i> <%= t('site.admin.reset') %>
+        </button>
+        <button type="submit" class="apf-submit">
+            <i class="fas fa-save"></i> <%= t('site.admin.save_match') %>
+        </button>
+    </div>
+</form>
+
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.min.js"></script>
+<script>
+var quill;
+var quillSourceMode = false;
+var quillSourceBox = null;
+var quillRawBackup = null;
+var quillDirty = false;
+var sourceToggleButton = null;
+var matchInfoHtmlEditor = null;
+var matchTableContextActions = null;
+var nativeEditorMode = false;
+
+var tournamentTeams = <%- JSON.stringify(tournamentTeams) %>;
+var rcbTeam = <%- JSON.stringify(rcbTeam ? { id: rcbTeam.id, name: rcbTeam.name } : null) %>;
+var matchIsEdit = <%= isEdit ? 'true' : 'false' %>;
+var initialTeam1Id = <%= initialTeam1Id %>;
+var initialTeam2Id = <%= initialTeam2Id %>;
+var initialTournamentId = <%- JSON.stringify(isEdit && match && match.tournament_id ? String(match.tournament_id) : '') %>;
+var editOpponentTeam = <%- JSON.stringify(
+    isEdit && match && match.opponent_team_id && store.teamsById.get(match.opponent_team_id)
+        ? { id: match.opponent_team_id, name: store.teamsById.get(match.opponent_team_id).name }
+        : null
+) %>;
+
+function apfGetPool(tournamentId) {
+    if (!tournamentId) return [];
+    var pool = (tournamentTeams[tournamentId] && tournamentTeams[tournamentId].length)
+        ? tournamentTeams[tournamentId].slice()
+        : [];
+    if (matchIsEdit && editOpponentTeam && String(tournamentId) === initialTournamentId) {
+        if (!pool.some(function (t) { return String(t.id) === String(editOpponentTeam.id); })) {
+            pool.push(editOpponentTeam);
+        }
+    }
+    if (pool.length > 0 && rcbTeam && !pool.some(function (t) { return String(t.id) === String(rcbTeam.id); })) {
+        pool.unshift(rcbTeam);
+    }
+    return pool;
+}
+
+function apfSyncTeam2(preferredTeam2) {
+    var selectA = document.getElementById('team_a_id');
+    var selectB = document.getElementById('team_b_id');
+    var tournamentId = String(document.getElementById('tournament_id').value || '');
+    var valA = String(selectA.value || '');
+    var pool = apfGetPool(tournamentId);
+    var desiredB = preferredTeam2 !== undefined ? String(preferredTeam2 || '') : String(selectB.value || '');
+
+    selectB.innerHTML = '';
+    var placeholderB = document.createElement('option');
+    placeholderB.value = '';
+    placeholderB.textContent = <%- JSON.stringify(t('site.admin.select_team_2')) %>;
+    selectB.appendChild(placeholderB);
+
+    if (!tournamentId || pool.length <= 1) {
+        selectB.value = '';
+        selectB.disabled = true;
+        return;
+    }
+
+    pool.forEach(function (team) {
+        // Team 1's selected team MUST NOT appear in Team 2's dropdown
+        if (String(team.id) === valA) return;
+        var opt = document.createElement('option');
+        opt.value = team.id;
+        opt.textContent = team.name;
+        selectB.appendChild(opt);
+    });
+
+    if (desiredB && desiredB !== valA) {
+        var exists = Array.prototype.some.call(selectB.options, function (o) { return String(o.value) === desiredB; });
+        if (exists) selectB.value = desiredB;
+    }
+    selectB.disabled = false;
+}
+
+function apfPopulateTeams(tournamentId, keepTeam1, keepTeam2) {
+    var selectA = document.getElementById('team_a_id');
+    var selectB = document.getElementById('team_b_id');
+    var tid = String(tournamentId || '');
+    var pool = apfGetPool(tid);
+    var rcbIdStr = rcbTeam ? String(rcbTeam.id) : '1';
+    var chosenA = keepTeam1 ? String(keepTeam1) : rcbIdStr;
+
+    selectA.innerHTML = '';
+    var placeholderA = document.createElement('option');
+    placeholderA.value = '';
+    placeholderA.textContent = <%- JSON.stringify(t('site.admin.select_team_1')) %>;
+    selectA.appendChild(placeholderA);
+
+    if (!tid || pool.length === 0) {
+        selectA.value = '';
+        selectA.disabled = true;
+        selectB.innerHTML = '';
+        var placeholderB = document.createElement('option');
+        placeholderB.value = '';
+        placeholderB.textContent = <%- JSON.stringify(t('site.admin.select_team_2')) %>;
+        selectB.appendChild(placeholderB);
+        selectB.value = '';
+        selectB.disabled = true;
+        return;
+    }
+
+    pool.forEach(function (team) {
+        var opt = document.createElement('option');
+        opt.value = team.id;
+        opt.textContent = team.name;
+        selectA.appendChild(opt);
+    });
+
+    var hasChosenA = Array.prototype.some.call(selectA.options, function (o) { return String(o.value) === chosenA; });
+    if (hasChosenA) {
+        selectA.value = chosenA;
+    } else {
+        var hasRcb = Array.prototype.some.call(selectA.options, function (o) { return String(o.value) === rcbIdStr; });
+        selectA.value = hasRcb ? rcbIdStr : '';
+    }
+    selectA.disabled = false;
+
+    apfSyncTeam2(keepTeam2);
+}
+
+document.getElementById('tournament_id').addEventListener('change', function () {
+    var selectA = document.getElementById('team_a_id');
+    var selectB = document.getElementById('team_b_id');
+    apfPopulateTeams(this.value, selectA.value, selectB.value);
+});
+
+document.getElementById('team_a_id').addEventListener('change', function () {
+    var valA = String(this.value || '');
+    var rcbIdStr = rcbTeam ? String(rcbTeam.id) : '1';
+    // When any non-RCB team is chosen in Team 1, automatically suggest RCB in Team 2
+    if (valA !== rcbIdStr) {
+        apfSyncTeam2(rcbIdStr);
+    } else {
+        var currentB = document.getElementById('team_b_id').value;
+        apfSyncTeam2(currentB === rcbIdStr ? '' : currentB);
+    }
+});
+
+document.addEventListener('DOMContentLoaded', function () {
+    var initialTournament = document.getElementById('tournament_id').value;
+    apfPopulateTeams(initialTournament, initialTeam1Id, initialTeam2Id);
+
+    var infoInput = document.getElementById('match_info');
+    quill = new Quill('#quillEditor', {
+        theme: 'snow',
+        placeholder: 'Enter match details, team news, pitch report, weather forecast, player statistics, etc...',
+        modules: {
+            toolbar: [
+                ['bold', 'italic', 'underline', 'strike'],
+                ['blockquote', 'code-block'],
+                [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+                [{ 'indent': '-1' }, { 'indent': '+1' }],
+                [{ 'align': [] }],
+                ['link', 'image', 'video'],
+                [{ 'color': [] }, { 'background': [] }],
+                ['clean']
+            ]
+        }
+    });
+
+    quillRawBackup = infoInput ? infoInput.value : '';
+    quillSourceBox = document.getElementById('quillSource');
+    matchInfoHtmlEditor = document.getElementById('matchInfoHtmlEditor');
+    matchTableContextActions = document.getElementById('matchTableContextActions');
+    sourceToggleButton = document.getElementById('matchSourceToggle');
+
+    if (quillRawBackup) {
+        if (/<table\b/i.test(quillRawBackup)) {
+            nativeEditorMode = true;
+            quill.container.style.display = 'none';
+            var tb = document.querySelector('.apf-quill-container .ql-toolbar');
+            if (tb) tb.style.display = 'none';
+            matchInfoHtmlEditor.innerHTML = quillRawBackup;
+            matchInfoHtmlEditor.style.display = '';
+        } else {
+            quill.clipboard.dangerouslyPasteHTML(quillRawBackup);
+        }
+    }
+
+    quill.on('text-change', function () { quillDirty = true; });
+
+    sourceToggleButton.addEventListener('click', function () {
+        if (!quillSourceMode) {
+            quillSourceBox.value = nativeEditorMode ? matchInfoHtmlEditor.innerHTML : quill.root.innerHTML;
+            quill.container.style.display = 'none';
+            matchInfoHtmlEditor.style.display = 'none';
+            quillSourceBox.style.display = '';
+            quillSourceMode = true;
+            sourceToggleButton.classList.add('is-active');
+        } else {
+            var html = quillSourceBox.value;
+            quillSourceBox.style.display = 'none';
+            quillSourceMode = false;
+            sourceToggleButton.classList.remove('is-active');
+            if (nativeEditorMode || /<table\b/i.test(html)) {
+                nativeEditorMode = true;
+                matchInfoHtmlEditor.innerHTML = html;
+                matchInfoHtmlEditor.style.display = '';
+            } else {
+                quill.container.style.display = '';
+                quill.clipboard.dangerouslyPasteHTML(html);
+            }
+        }
+    });
+
+    document.getElementById('matchInsertTable').addEventListener('click', function () {
+        var rows = parseInt(document.getElementById('matchTableRows').value, 10) || 3;
+        var cols = parseInt(document.getElementById('matchTableColumns').value, 10) || 3;
+        var width = parseInt(document.getElementById('matchTableWidth').value, 10) || 100;
+        var includeHeader = document.getElementById('matchTableHeader').checked;
+        if (!nativeEditorMode) {
+            nativeEditorMode = true;
+            matchInfoHtmlEditor.innerHTML = quillSourceMode ? quillSourceBox.value : quill.root.innerHTML;
+            quill.container.style.display = 'none';
+            quillSourceBox.style.display = 'none';
+            quillSourceMode = false;
+            var tb = document.querySelector('.apf-quill-container .ql-toolbar');
+            if (tb) tb.style.display = 'none';
+            matchInfoHtmlEditor.style.display = '';
+        }
+        var table = document.createElement('table');
+        var tbody = document.createElement('tbody');
+        table.setAttribute('border', '1');
+        table.style.width = width + '%';
+        table.style.borderCollapse = 'collapse';
+        for (var r = 0; r < rows; r++) {
+            var tr = document.createElement('tr');
+            for (var c = 0; c < cols; c++) {
+                var cell = document.createElement(includeHeader && r === 0 ? 'th' : 'td');
+                cell.style.border = '1px solid #d1d5db';
+                cell.style.padding = '8px 12px';
+                cell.innerHTML = '<br>';
+                tr.appendChild(cell);
+            }
+            tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        matchInfoHtmlEditor.appendChild(table);
+    });
+
+    document.getElementById('matchForm').addEventListener('submit', function () {
+        if (quillSourceMode && quillSourceBox) {
+            infoInput.value = quillSourceBox.value;
+        } else if (nativeEditorMode) {
+            infoInput.value = matchInfoHtmlEditor.innerHTML;
+        } else if (quillRawBackup !== null && !quillDirty) {
+            infoInput.value = quillRawBackup;
+        } else {
+            infoInput.value = quill.root.innerHTML;
+        }
+    });
+});
+
+var resetMatchBtn = document.getElementById('resetMatchFormBtn');
+if (resetMatchBtn) {
+    resetMatchBtn.addEventListener('click', function () {
+        var ask = typeof window.rcbConfirm === 'function'
+            ? window.rcbConfirm('Are you sure you want to reset all fields?')
+            : Promise.resolve(true);
+        ask.then(function (accepted) {
+            if (!accepted) return;
+            var form = document.getElementById('matchForm');
+            if (form) form.reset();
+            setTimeout(function () {
+                var time = document.getElementById('match_time');
+                if (time && !matchIsEdit) time.value = '07:00';
+                var upcoming = document.querySelector('input[name="status"][value="upcoming"]');
+                if (upcoming && !matchIsEdit) upcoming.checked = true;
+                var tid = document.getElementById('tournament_id').value;
+                apfPopulateTeams(tid, matchIsEdit ? initialTeam1Id : '', matchIsEdit ? initialTeam2Id : '');
+            }, 0);
+        });
+    });
+}
+</script>
+
+<%- include('../partials/layout-end') %>

@@ -1,0 +1,795 @@
+<%
+  const displayMatchName = store.getDisplayMatchName(match, locale);
+  const displayOpponentName = store.getDisplayOpponentName(match, locale);
+  const displayResultText = store.getDisplayResultText(match, locale);
+  const routeKey = store.getScoreboardRouteKey(match);
+  const rcbLogoUrl = store.getRcbLogoUrl();
+  const oppLogoUrl = store.getOpponentLogoUrl(match);
+  const tournament = store.getMatchTournament(match);
+  const tossWinner = store.getMatchTossWinner(match);
+  const playerOfMatch = store.getMatchPlayerOfMatch(match);
+  const liveSess = store.liveSessionByMatch.get(match.id);
+
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const splitScore = (score) => {
+    if (!score || score === '-') return [null, null];
+    const parts = score.split('-', 2);
+    return [parts[0], parts[1] ?? null];
+  };
+  const ballChips = (seq) => {
+    const clean = String(seq ?? '').trim();
+    if (!clean) return '';
+    return clean.split(/\s+/).map((token) => {
+      return token.split('+').map((chunk) => {
+        const c = chunk.toLowerCase();
+        let cls = 'bb-r';
+        if (c.includes('wd')) cls = 'bb-wd';
+        else if (c === 'n' || c.includes('nb')) cls = 'bb-nb';
+        else if (c.includes('lb') || c === 'l' || c.endsWith('l')) cls = 'bb-lb';
+        else if (c === 'b' || c.endsWith('b')) cls = 'bb-b';
+        else if (c.includes('w')) cls = 'bb-w';
+        else if (c === '0') cls = 'bb-dot';
+        else if (['1','2','3','4','5','6'].includes(c)) cls = 'bb-r' + c;
+        return `<span class="bb-chip ${cls}">${esc(chunk)}</span>`;
+      }).join('');
+    }).join('');
+  };
+
+  const [rcbRuns, rcbWickets] = splitScore(match.rcb_score);
+  const [oppRuns, oppWickets] = splitScore(match.opponent_score);
+
+  const flags = scorecard.flags;
+  const hasLiveScore = match.status === 'live';
+  const liveOvers = liveState.overs || [];
+  const rcbTeamName = t('site.rcb_team_name');
+  const matchFull = `${t('site.match')}-${match.match_number}: ${displayMatchName}`;
+
+  const rcbInnings = scorecard.rcb || null;
+  const oppInnings = scorecard.opponent || null;
+  const hasSummaryCards = rcbInnings !== null && oppInnings !== null;
+  const hasScorecard = rcbInnings !== null || oppInnings !== null;
+  const hasOvers = flags.commentary || liveOvers.length > 0;
+
+  const tabDefs = [
+    ['matchinfo', '&#8505;&#65039;', t('site.tabs.info'), true],
+    ['live', '&#128225;', t('site.tabs.live'), hasLiveScore],
+    ['summary', '&#128202;', t('site.tabs.summary'), flags.result || match.status === 'completed'],
+    ['scorecard', '&#128203;', t('site.tabs.scorecard'), hasScorecard],
+    ['squad', '&#128101;', t('site.tabs.squad'), flags.squad],
+    ['commentary', '&#127951;', t('site.tabs.overs'), hasOvers],
+  ];
+  const tabs = tabDefs.filter((td) => td[3]);
+  const activeTab = match.status === 'live'
+    ? 'live'
+    : (match.status === 'completed'
+      ? 'summary'
+      : (match.status === 'upcoming'
+        ? (flags.squad ? 'squad' : 'matchinfo')
+        : (flags.result ? 'summary' : (hasScorecard ? 'scorecard' : (hasOvers ? 'commentary' : 'matchinfo')))));
+
+  const rcbTeamSlug = 'real-challenger-boys';
+  const oppTeamSlug = slugify(match.opponent_name);
+  const firstSide = store.getFirstBattingSide(match);
+  const oppFirst = firstSide === 'opponent';
+  const orderedSideKeys = oppFirst ? ['opponent', 'rcb'] : ['rcb', 'opponent'];
+
+  const summaryCards = [];
+  if (hasSummaryCards) {
+    for (const sideKey of orderedSideKeys) {
+      const tm = sideKey === 'rcb'
+        ? { key: 'rcb', name: rcbTeamName }
+        : { key: 'opponent', name: displayOpponentName };
+      const inn = scorecard[tm.key];
+      const topBat = [...inn.batting]
+        .sort((a, b) => b.runs - a.runs)
+        .slice(0, 3)
+        .map((b) => ({ ...b, notOut: String(b.dismissal || '').toLowerCase().startsWith('not out') }));
+      const topBowl = [...inn.bowling]
+        .sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)
+        .slice(0, 3);
+      summaryCards.push({
+        name: tm.name,
+        slug: tm.key === 'rcb' ? rcbTeamSlug : oppTeamSlug,
+        score: inn.total,
+        wickets: inn.wickets,
+        overs: inn.overs,
+        batting: topBat,
+        bowling: topBowl,
+      });
+    }
+  }
+
+  const eventStatusMap = {
+    live: 'https://schema.org/EventInProgress',
+    upcoming: 'https://schema.org/EventScheduled',
+    completed: 'https://schema.org/EventCompleted',
+    abandoned: 'https://schema.org/EventCancelled',
+  };
+  const eventData = {
+    '@context': 'https://schema.org',
+    '@type': 'SportsEvent',
+    name: matchFull,
+    description: t('site.meta.match', { number: match.match_number, name: matchFull }),
+    url: baseUrl + '/scoreboard/' + encodeURIComponent(routeKey),
+    startDate: toIsoString(match.match_date),
+    ...(eventStatusMap[match.status] ? { eventStatus: eventStatusMap[match.status] } : {}),
+    sport: 'Cricket',
+    homeTeam: { '@type': 'SportsTeam', name: rcbTeamName },
+    awayTeam: { '@type': 'SportsTeam', name: displayOpponentName },
+    ...(match.venue ? { location: { '@type': 'Place', name: match.venue } } : {}),
+    organizer: { '@type': 'Organization', name: t('site.brand'), url: baseUrl + '/' },
+  };
+  const extraHead = `<script type="application/ld+json">${JSON.stringify(eventData).replace(/</g, '\\u003c')}</script>`;
+%>
+<%- include('../../partials/header', {
+  pageTitle: `${t('site.match')}-${match.match_number}: ${displayMatchName}`,
+  metaDescription: t('site.meta.match', { number: match.match_number, name: displayMatchName }),
+  ogImage: oppLogoUrl || rcbLogoUrl,
+  extraHead,
+}) %>
+    <div class="container">
+        <div class="sb-card<%= activeTab === 'live' ? ' sb-card-live-hidden' : '' %>" id="sbMatchCard">
+            <% if (match.status === 'live' && liveSess && liveSess.status !== 'setup') { %>
+                <div class="sb-live-cta">
+                    <a href="/live-score/<%= encodeURIComponent(routeKey) %>"><i class="fas fa-broadcast-tower"></i> <%= t('site.live_score.public_view') %></a>
+                </div>
+            <% } %>
+            <div class="sb-topline"><span class="sb-matchname"><%= matchFull %></span></div>
+            <div class="sb-topline"><span class="sb-date"><%= formatDate(match.match_date, 'M d, Y') %> &bull; <%= formatDate(match.match_date, 'h:i A') %></span></div>
+            <div class="sb-topline"><span class="sb-venue"><%= match.venue || t('site.match_info.venue_not_set') %></span></div>
+            <% if (match.status === 'completed' && match.toss_winner_id) { %>
+                <div class="sb-topline"><span class="sb-toss"><%= t('site.match_info.toss_line', { team: tossWinner ? store.getTeamDisplayName(tossWinner, locale) : '-', opted: match.toss_elected === 'bowl' ? t('site.match_info.bowl') : t('site.match_info.bat') }) %></span></div>
+            <% } %>
+
+            <div class="sb-names">
+                <% if (oppFirst) { %>
+                    <a href="/teams/profile/<%= encodeURIComponent(oppTeamSlug) %>" class="sb-name sb-name-right"><%= displayOpponentName %></a>
+                    <div class="sb-vs"><span><%= t('site.vs') %></span></div>
+                    <a href="/teams/profile/<%= encodeURIComponent(rcbTeamSlug) %>" class="sb-name sb-name-left"><%= rcbTeamName %></a>
+                <% } else { %>
+                    <a href="/teams/profile/<%= encodeURIComponent(rcbTeamSlug) %>" class="sb-name sb-name-right"><%= rcbTeamName %></a>
+                    <div class="sb-vs"><span><%= t('site.vs') %></span></div>
+                    <a href="/teams/profile/<%= encodeURIComponent(oppTeamSlug) %>" class="sb-name sb-name-left"><%= displayOpponentName %></a>
+                <% } %>
+            </div>
+
+            <div class="sb-columns">
+                <% const heroLeftOpp = oppFirst; %>
+                <% if (heroLeftOpp) { %>
+                <div class="sb-team">
+                    <div class="sb-logo-row">
+                        <% if (oppLogoUrl) { %>
+                            <img src="<%= oppLogoUrl %>" alt="<%= displayOpponentName %>" class="sb-logo">
+                        <% } else { %>
+                            <div class="sb-logo-fallback"><%= String(match.opponent_short_name || match.opponent_name || '').slice(0, 2).toUpperCase() %></div>
+                        <% } %>
+                    </div>
+                    <a class="sb-teamname" href="/teams/profile/<%= encodeURIComponent(oppTeamSlug) %>"><%= displayOpponentName %></a>
+                    <div class="sb-score">
+                        <% if (oppRuns !== null) { %>
+                            <%= oppRuns %><% if (oppWickets !== null) { %><span class="sb-score-w">-<%= oppWickets %></span><% } %>
+                        <% } else { %>
+                            -
+                        <% } %>
+                    </div>
+                    <% if (match.opponent_score && match.opponent_overs) { %>
+                        <div class="sb-overs"><%= match.opponent_overs %> <%= t('site.scorecard.overs_short') %></div>
+                    <% } %>
+                </div>
+                <% } else { %>
+                <div class="sb-team">
+                    <div class="sb-logo-row">
+                        <img src="<%= rcbLogoUrl %>" alt="<%= rcbTeamName %>" class="sb-logo">
+                    </div>
+                    <a class="sb-teamname" href="/teams/profile/<%= encodeURIComponent(rcbTeamSlug) %>"><%= rcbTeamName %></a>
+                    <div class="sb-score">
+                        <% if (rcbRuns !== null) { %>
+                            <%= rcbRuns %><% if (rcbWickets !== null) { %><span class="sb-score-w">-<%= rcbWickets %></span><% } %>
+                        <% } else { %>
+                            -
+                        <% } %>
+                    </div>
+                    <% if (match.rcb_score && match.rcb_overs) { %>
+                        <div class="sb-overs"><%= match.rcb_overs %> <%= t('site.scorecard.overs_short') %></div>
+                    <% } %>
+                </div>
+                <% } %>
+
+                <div class="sb-result">
+                    <div class="sb-result-label"><%= t('site.match_info.result') %></div>
+                    <% if (match.status === 'completed' && displayResultText) { %>
+                        <div class="sb-result-text <%= normalizeBool(match.won) ? '' : 'sb-result-lost' %>"><%= displayResultText %></div>
+                    <% } else { %>
+                        <div class="sb-result-text sb-result-pending">-</div>
+                    <% } %>
+                    <div class="sb-divider"></div>
+                    <% if (match.status === 'completed' && playerOfMatch) { %>
+                        <div class="sb-pom">
+                            <span class="sb-pom-label">&#127942; <%= t('site.match_info.player_of_match') %></span>
+                            <a href="/player/profile/<%= encodeURIComponent(store.getPlayerSlug(playerOfMatch)) %>" class="sb-pom-link"><%= store.getPlayerDisplayName(playerOfMatch, locale) %></a>
+                        </div>
+                    <% } %>
+                </div>
+
+                <% if (heroLeftOpp) { %>
+                <div class="sb-team">
+                    <div class="sb-logo-row">
+                        <img src="<%= rcbLogoUrl %>" alt="<%= rcbTeamName %>" class="sb-logo">
+                    </div>
+                    <a class="sb-teamname" href="/teams/profile/<%= encodeURIComponent(rcbTeamSlug) %>"><%= rcbTeamName %></a>
+                    <div class="sb-score">
+                        <% if (rcbRuns !== null) { %>
+                            <%= rcbRuns %><% if (rcbWickets !== null) { %><span class="sb-score-w">-<%= rcbWickets %></span><% } %>
+                        <% } else { %>
+                            -
+                        <% } %>
+                    </div>
+                    <% if (match.rcb_score && match.rcb_overs) { %>
+                        <div class="sb-overs"><%= match.rcb_overs %> <%= t('site.scorecard.overs_short') %></div>
+                    <% } %>
+                </div>
+                <% } else { %>
+                <div class="sb-team">
+                    <div class="sb-logo-row">
+                        <% if (oppLogoUrl) { %>
+                            <img src="<%= oppLogoUrl %>" alt="<%= displayOpponentName %>" class="sb-logo">
+                        <% } else { %>
+                            <div class="sb-logo-fallback"><%= String(match.opponent_short_name || match.opponent_name || '').slice(0, 2).toUpperCase() %></div>
+                        <% } %>
+                    </div>
+                    <a class="sb-teamname" href="/teams/profile/<%= encodeURIComponent(oppTeamSlug) %>"><%= displayOpponentName %></a>
+                    <div class="sb-score">
+                        <% if (oppRuns !== null) { %>
+                            <%= oppRuns %><% if (oppWickets !== null) { %><span class="sb-score-w">-<%= oppWickets %></span><% } %>
+                        <% } else { %>
+                            -
+                        <% } %>
+                    </div>
+                    <% if (match.opponent_score && match.opponent_overs) { %>
+                        <div class="sb-overs"><%= match.opponent_overs %> <%= t('site.scorecard.overs_short') %></div>
+                    <% } %>
+                </div>
+                <% } %>
+            </div>
+        </div>
+
+        <div class="sb-tabs-card">
+            <div class="sb-tabs">
+                <% for (const tab of tabs) { %>
+                    <button class="sb-tab-btn<%= tab[0] === activeTab ? ' active' : '' %>" data-tab="<%= tab[0] %>" aria-controls="sb-tab-<%= tab[0] %>" aria-selected="<%= tab[0] === activeTab ? 'true' : 'false' %>"><%- tab[1] %> <%= tab[2] %></button>
+                <% } %>
+            </div>
+        </div>
+
+        <div class="sb-content-card">
+            <% if (tabDefs[1][3]) { %>
+            <div class="sb-tab-content<%= activeTab === 'live' ? ' active' : '' %>" id="sb-tab-live">
+                <%- include('./live-tab', { match, liveState }) %>
+            </div>
+            <% } %>
+
+            <% if (tabDefs[2][3]) { %>
+            <div class="sb-tab-content<%= activeTab === 'summary' ? ' active' : '' %>" id="sb-tab-summary">
+                <% if (hasSummaryCards) { %>
+                    <% for (const card of summaryCards) { %>
+                        <div class="sum-card">
+                            <div class="sum-head">
+                                <a class="sum-team" href="/teams/profile/<%= encodeURIComponent(card.slug) %>"><%= card.name %></a>
+                                <span class="sum-score"><%= card.score %>-<%= card.wickets %> <small>(<%= card.overs %> <%= t('site.scorecard.overs_short') %>)</small></span>
+                            </div>
+                            <div class="sum-body">
+                                <div>
+                                    <% for (const b of card.batting) { %>
+                                        <div class="sum-row">
+                                            <% if (b.id) { %>
+                                                <a href="/player/profile/<%= encodeURIComponent(slugify(b.name)) %>" class="sum-name"><%= b.name %></a>
+                                            <% } else { %>
+                                                <span class="sum-name"><%= b.name %></span>
+                                            <% } %>
+                                            <span class="sum-fig"><%= b.runs %><%= b.notOut ? '*' : '' %> <small>(<%= b.balls %>)</small></span>
+                                        </div>
+                                    <% } %>
+                                </div>
+                                <div>
+                                    <% for (const bo of card.bowling) { %>
+                                        <div class="sum-row">
+                                            <% if (bo.id) { %>
+                                                <a href="/player/profile/<%= encodeURIComponent(slugify(bo.name)) %>" class="sum-name sum-bowler-name"><%= bo.name %></a>
+                                            <% } else { %>
+                                                <span class="sum-name sum-bowler-name"><%= bo.name %></span>
+                                            <% } %>
+                                            <span class="sum-fig"><%= bo.wickets %>-<%= bo.runs %></span>
+                                        </div>
+                                    <% } %>
+                                </div>
+                            </div>
+                        </div>
+                    <% } %>
+                <% } else { %>
+                    <div class="sb-summary">
+                        <div class="sb-sum-block">
+                            <div class="sb-sum-head">
+                                <span><%= rcbTeamName %></span>
+                                <span class="sb-sum-score"><%= match.rcb_score || '-' %><%= match.rcb_overs ? ' (' + match.rcb_overs + ')' : '' %></span>
+                            </div>
+                            <div class="sb-sum-row"><span><%= t('site.scorecard.overs') %></span><span><%= match.rcb_overs || '-' %></span></div>
+                            <div class="sb-sum-row"><span><%= t('site.match_info.match') %></span><span><%= match.format %></span></div>
+                            <% if (tournament) { %>
+                                <div class="sb-sum-row"><span><%= t('site.match_info.tournament') %></span><span><%= locale === 'bn' && tournament.name_bn ? tournament.name_bn : tournament.name %></span></div>
+                            <% } %>
+                        </div>
+                        <div class="sb-sum-block">
+                            <div class="sb-sum-head">
+                                <span><%= displayOpponentName %></span>
+                                <span class="sb-sum-score"><%= match.opponent_score || '-' %><%= match.opponent_overs ? ' (' + match.opponent_overs + ')' : '' %></span>
+                            </div>
+                            <div class="sb-sum-row"><span><%= t('site.scorecard.overs') %></span><span><%= match.opponent_overs || '-' %></span></div>
+                            <div class="sb-sum-row"><span><%= t('site.match_info.result') %></span><span><%= displayResultText || t('site.match_status.' + match.status) %></span></div>
+                        </div>
+                    </div>
+                <% } %>
+            </div>
+            <% } %>
+
+            <% if (tabDefs[3][3]) { %>
+            <div class="sb-tab-content<%= activeTab === 'scorecard' ? ' active' : '' %>" id="sb-tab-scorecard">
+                <% if (rcbInnings || oppInnings) { %>
+                    <% if (rcbInnings && oppInnings) { %>
+                    <div class="score-subtabs">
+                        <div class="subtab-pair">
+                            <% if (oppFirst) { %>
+                                <button class="score-subtab-btn active" data-innings="opp"><%= displayOpponentName %></button>
+                                <button class="score-subtab-btn" data-innings="rcb"><%= rcbTeamName %></button>
+                            <% } else { %>
+                                <button class="score-subtab-btn active" data-innings="rcb"><%= rcbTeamName %></button>
+                                <button class="score-subtab-btn" data-innings="opp"><%= displayOpponentName %></button>
+                            <% } %>
+                        </div>
+                    </div>
+                    <% } %>
+
+                    <% const rcbInningsActive = !oppFirst || !oppInnings; %>
+                    <% const oppInningsActive = oppFirst || !rcbInnings; %>
+                    <% if (oppFirst && oppInnings) { %>
+                    <div class="scorecard-innings active" id="innings-opp">
+                        <%- include('./innings', {
+                            innings: oppInnings,
+                            teamName: displayOpponentName,
+                            teamSlug: oppTeamSlug,
+                        }) %>
+                    </div>
+                    <% } %>
+
+                    <% if (rcbInnings) { %>
+                    <div class="scorecard-innings<%= rcbInningsActive ? ' active' : '' %>" id="innings-rcb">
+                        <%- include('./innings', {
+                            innings: rcbInnings,
+                            teamName: rcbTeamName,
+                            teamSlug: rcbTeamSlug,
+                        }) %>
+                    </div>
+                    <% } %>
+
+                    <% if (!oppFirst && oppInnings) { %>
+                    <div class="scorecard-innings<%= oppInningsActive ? ' active' : '' %>" id="innings-opp">
+                        <%- include('./innings', {
+                            innings: oppInnings,
+                            teamName: displayOpponentName,
+                            teamSlug: oppTeamSlug,
+                        }) %>
+                    </div>
+                    <% } %>
+                <% } %>
+            </div>
+            <% } %>
+
+            <% if (tabDefs[4][3]) { %>
+            <div class="sb-tab-content<%= activeTab === 'squad' ? ' active' : '' %>" id="sb-tab-squad">
+                <%
+                    const rcbSquad = scorecard.squads.rcb || [];
+                    const oppSquad = scorecard.squads.opponent || [];
+                    const oppSquadActive = (oppFirst && oppSquad.length > 0) || rcbSquad.length === 0;
+                    const rcbSquadActive = !oppSquadActive;
+                %>
+                <% if (rcbSquad.length > 0 || oppSquad.length > 0) { %>
+                    <% if (rcbSquad.length > 0 && oppSquad.length > 0) { %>
+                    <div class="squad-subtabs">
+                        <div class="subtab-pair">
+                            <% if (oppFirst) { %>
+                                <button class="squad-subtab-btn active" data-squad="opp"><%= displayOpponentName %></button>
+                                <button class="squad-subtab-btn" data-squad="rcb"><%= rcbTeamName %></button>
+                            <% } else { %>
+                                <button class="squad-subtab-btn active" data-squad="rcb"><%= rcbTeamName %></button>
+                                <button class="squad-subtab-btn" data-squad="opp"><%= displayOpponentName %></button>
+                            <% } %>
+                        </div>
+                    </div>
+                    <% } %>
+
+                    <% if (rcbSquad.length > 0) { %>
+                    <div class="squad-content<%= rcbSquadActive ? ' active' : '' %>" id="squad-rcb">
+                        <div class="table-scroll">
+                            <table class="squad-table">
+                                <thead>
+                                    <tr>
+                                        <th><%= t('site.squad.player') %></th>
+                                        <th><span class="squad-th-full"><%= t('site.matches') %></span><span class="squad-th-short"><%= locale === 'bn' ? t('site.squad.m') : 'M' %></span></th>
+                                        <th><span class="squad-th-full"><%= t('site.squad.innings') %></span><span class="squad-th-short"><%= t('site.squad.inn') %></span></th>
+                                        <th><span class="squad-th-full"><%= t('site.runs') %></span><span class="squad-th-short"><%= t('site.scorecard.r') %></span></th>
+                                        <th><span class="squad-th-full"><%= t('site.squad.average') %></span><span class="squad-th-short"><%= t('site.squad.avg') %></span></th>
+                                        <th><span class="squad-th-full"><%= t('site.squad.highest_score') %></span><span class="squad-th-short"><%= t('site.squad.hs') %></span></th>
+                                        <th><%= t('site.squad.sr') %></th>
+                                        <th><%= t('site.squad.fifties') %></th>
+                                        <th><%= t('site.squad.hundreds') %></th>
+                                        <th><span class="squad-th-full"><%= t('site.scorecard.wickets') %></span><span class="squad-th-short"><%= locale === 'bn' ? t('site.squad.wkts') : 'W' %></span></th>
+                                        <th><span class="squad-th-full"><%= t('site.squad.economy') %></span><span class="squad-th-short"><%= locale === 'bn' ? t('site.squad.econ') : 'Eco' %></span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% for (const p of rcbSquad) { %>
+                                        <tr>
+                                            <td>
+                                                <div class="squad-player-cell">
+                                                    <% if (p.photo) { %>
+                                                        <img src="<%= p.photo %>" alt="<%= p.name %>" class="squad-photo">
+                                                    <% } else { %>
+                                                        <span class="squad-photo squad-photo-fallback"><%= String(p.name || '').slice(0, 1).toUpperCase() %></span>
+                                                    <% } %>
+                                                    <% if (p.id) { %>
+                                                        <a href="/player/profile/<%= encodeURIComponent(slugify(p.name)) %>" class="player-name-link"><%= p.name %></a>
+                                                    <% } else { %>
+                                                        <span class="player-name-link"><%= p.name %></span>
+                                                    <% } %>
+                                                    <% if ((p.squad_type || 'playing') === 'extra') { %>
+                                                        <span class="squad-extra-tag"><%= p.position === 12 ? 12 : (p.position === 13 ? 13 : 14) %><sup>th</sup></span>
+                                                    <% } %>
+                                                </div>
+                                            </td>
+                                            <td><%= p.matches %></td>
+                                            <td><%= p.innings %></td>
+                                            <td class="t-bold"><%= p.runs %></td>
+                                            <td><%= p.avg %></td>
+                                            <td><%= p.hs %></td>
+                                            <td><%= p.bat_sr %></td>
+                                            <td><%= p.fifties %></td>
+                                            <td><%= p.hundreds %></td>
+                                            <td class="t-teal"><%= p.wickets %></td>
+                                            <td><%= p.economy %></td>
+                                        </tr>
+                                    <% } %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <% } %>
+
+                    <% if (oppSquad.length > 0) { %>
+                    <div class="squad-content<%= oppSquadActive ? ' active' : '' %>" id="squad-opp">
+                        <div class="table-scroll">
+                            <table class="squad-table">
+                                <thead>
+                                    <tr>
+                                        <th><%= t('site.squad.player') %></th>
+                                        <th><span class="squad-th-full"><%= t('site.matches') %></span><span class="squad-th-short"><%= locale === 'bn' ? t('site.squad.m') : 'M' %></span></th>
+                                        <th><span class="squad-th-full"><%= t('site.squad.innings') %></span><span class="squad-th-short"><%= t('site.squad.inn') %></span></th>
+                                        <th><span class="squad-th-full"><%= t('site.runs') %></span><span class="squad-th-short"><%= t('site.scorecard.r') %></span></th>
+                                        <th><span class="squad-th-full"><%= t('site.squad.average') %></span><span class="squad-th-short"><%= t('site.squad.avg') %></span></th>
+                                        <th><span class="squad-th-full"><%= t('site.squad.highest_score') %></span><span class="squad-th-short"><%= t('site.squad.hs') %></span></th>
+                                        <th><%= t('site.squad.sr') %></th>
+                                        <th><%= t('site.squad.fifties') %></th>
+                                        <th><%= t('site.squad.hundreds') %></th>
+                                        <th><span class="squad-th-full"><%= t('site.scorecard.wickets') %></span><span class="squad-th-short"><%= locale === 'bn' ? t('site.squad.wkts') : 'W' %></span></th>
+                                        <th><span class="squad-th-full"><%= t('site.squad.economy') %></span><span class="squad-th-short"><%= locale === 'bn' ? t('site.squad.econ') : 'Eco' %></span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% for (const p of oppSquad) { %>
+                                        <tr>
+                                            <td>
+                                                <div class="squad-player-cell">
+                                                    <% if (p.photo) { %>
+                                                        <img src="<%= p.photo %>" alt="<%= p.name %>" class="squad-photo">
+                                                    <% } else { %>
+                                                        <span class="squad-photo squad-photo-fallback"><%= String(p.name || '').slice(0, 1).toUpperCase() %></span>
+                                                    <% } %>
+                                                    <% if (p.id) { %>
+                                                        <a href="/player/profile/<%= encodeURIComponent(slugify(p.name)) %>" class="player-name-link"><%= p.name %></a>
+                                                    <% } else { %>
+                                                        <span class="player-name-link"><%= p.name %></span>
+                                                    <% } %>
+                                                    <% if ((p.squad_type || 'playing') === 'extra') { %>
+                                                        <span class="squad-extra-tag"><%= p.position === 12 ? 12 : (p.position === 13 ? 13 : 14) %><sup>th</sup></span>
+                                                    <% } %>
+                                                </div>
+                                            </td>
+                                            <td><%= p.matches %></td>
+                                            <td><%= p.innings %></td>
+                                            <td class="t-bold"><%= p.runs %></td>
+                                            <td><%= p.avg %></td>
+                                            <td><%= p.hs %></td>
+                                            <td><%= p.bat_sr %></td>
+                                            <td><%= p.fifties %></td>
+                                            <td><%= p.hundreds %></td>
+                                            <td class="t-teal"><%= p.wickets %></td>
+                                            <td><%= p.economy %></td>
+                                        </tr>
+                                    <% } %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <% } %>
+                <% } %>
+            </div>
+            <% } %>
+
+            <% if (tabDefs[0][3]) { %>
+            <div class="sb-tab-content<%= activeTab === 'matchinfo' ? ' active' : '' %>" id="sb-tab-matchinfo">
+                <%
+                    const infoSquads = scorecard.info_squads || {};
+                    const infoStatus = match.status === 'live'
+                      ? t('site.live_score.live')
+                      : (match.status === 'completed'
+                        ? t('site.live_score.completed')
+                        : (match.status === 'upcoming' ? t('site.upcoming') : t('site.match_status.' + match.status)));
+                    const tossInfo = tossWinner && match.toss_elected
+                      ? t('site.match_info.toss_line', {
+                          team: store.getTeamDisplayName(tossWinner, locale),
+                          opted: match.toss_elected === 'bowl' ? t('site.match_info.bowl') : t('site.match_info.bat'),
+                        })
+                      : null;
+                    const tournName = tournament ? (locale === 'bn' && tournament.name_bn ? tournament.name_bn : tournament.name) : null;
+                    const infoFacts = [
+                      [t('site.match_info.match'), matchFull],
+                      [t('site.match_info.tournament'), tournName || match.format],
+                      [t('site.match_info.date'), formatDate(match.match_date, 'F j, Y')],
+                      [t('site.live_score.time'), formatDate(match.match_date, 'g:i A')],
+                      [t('site.match_info.venue'), match.venue || t('site.match_info.venue_not_set')],
+                      [t('site.match_info.status'), infoStatus],
+                      [t('site.match_info.toss'), tossInfo],
+                    ];
+                    const infoTeams = oppFirst
+                      ? [
+                          { key: 'opponent', name: displayOpponentName, logo: oppLogoUrl },
+                          { key: 'rcb', name: rcbTeamName, logo: rcbLogoUrl },
+                        ]
+                      : [
+                          { key: 'rcb', name: rcbTeamName, logo: rcbLogoUrl },
+                          { key: 'opponent', name: displayOpponentName, logo: oppLogoUrl },
+                        ];
+                %>
+
+                <div class="sb-info-page">
+                    <section class="sb-info-overview">
+                        <div class="sb-info-title">
+                            <span class="sb-info-title-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" focusable="false">
+                                    <circle cx="12" cy="12" r="9"></circle>
+                                    <path d="M12 11v5m0-8h.01"></path>
+                                </svg>
+                            </span>
+                            <div>
+                                <h2><%= t('site.live_score.match_information') %></h2>
+                                <p><%= matchFull %></p>
+                            </div>
+                        </div>
+                        <div class="sb-info-facts">
+                            <% for (const [label, value] of infoFacts) { %>
+                                <% if (value) { %>
+                                    <div class="sb-info-fact">
+                                        <span><%= label %></span>
+                                        <span class="sb-info-colon" aria-hidden="true">:</span>
+                                        <strong><%= value %></strong>
+                                    </div>
+                                <% } %>
+                            <% } %>
+                        </div>
+                    </section>
+
+                    <% if (match.match_info && String(match.match_info).trim() !== '') { %>
+                        <section class="sb-info-description">
+                            <h3><i class="fas fa-circle-info" aria-hidden="true"></i> <%= t('site.live_score.match_information') %></h3>
+                            <div class="sb-match-info-text"><%- sanitizeMatchInfo(match.match_info) %></div>
+                        </section>
+                    <% } %>
+
+                    <% if (infoSquads.rcb || infoSquads.opponent) { %>
+                        <div class="sb-info-squads">
+                            <% for (const tm of infoTeams) {
+                                const teamSquad = infoSquads[tm.key] || { playing: [], extra: [] };
+                            %>
+                                <% if (teamSquad.playing.length > 0 || teamSquad.extra.length > 0) { %>
+                                    <section class="sb-info-squad">
+                                        <header class="sb-info-squad-head">
+                                            <% if (tm.logo) { %>
+                                                <img src="<%= tm.logo %>" alt="<%= tm.name %>" loading="lazy">
+                                            <% } else { %>
+                                                <span class="sb-info-logo-fallback"><%= tm.name.slice(0, 2).toUpperCase() %></span>
+                                            <% } %>
+                                            <div>
+                                                <h3><%= tm.name %></h3>
+                                                <span><%= t('site.live_score.playing_xi') %></span>
+                                            </div>
+                                        </header>
+                                        <% if (teamSquad.playing.length > 0) { %>
+                                            <ol class="sb-info-player-list">
+                                                <% teamSquad.playing.forEach((player, idx) => { %>
+                                                    <li>
+                                                        <span class="sb-info-player-number"><%= String(idx + 1).padStart(2, '0') %></span>
+                                                        <img src="<%= player.photo %>" alt="" loading="lazy">
+                                                        <span class="sb-info-player-name"><%= player.name %><% if (player.role) { %><small><%= player.role %></small><% } %></span>
+                                                    </li>
+                                                <% }) %>
+                                            </ol>
+                                        <% } else { %>
+                                            <p class="sb-info-empty"><%= t('site.live_score.no_squad') %></p>
+                                        <% } %>
+
+                                        <% if (teamSquad.extra.length > 0) { %>
+                                            <div class="sb-info-reserves-title"><%= t('site.live_score.reserves') %></div>
+                                            <div class="sb-info-reserves">
+                                                <% for (const player of teamSquad.extra) { %>
+                                                    <div class="sb-info-reserve">
+                                                        <span><%= player.position %><sup>th</sup></span>
+                                                        <strong><%= player.name %></strong>
+                                                        <% if (player.role) { %><small><%= player.role %></small><% } %>
+                                                    </div>
+                                                <% } %>
+                                            </div>
+                                        <% } %>
+                                    </section>
+                                <% } %>
+                            <% } %>
+                        </div>
+                    <% } %>
+                </div>
+            </div>
+            <% } %>
+
+            <% if (tabDefs[5][3]) { %>
+            <div class="sb-tab-content<%= activeTab === 'commentary' ? ' active' : '' %>" id="sb-tab-commentary">
+                <%
+                    const oversRows = liveOvers.length > 0 ? liveOvers : scorecard.commentary;
+                    const cmRcb = oversRows.filter((c) => c.side === 'rcb');
+                    const cmOpp = oversRows.filter((c) => c.side === 'opponent');
+                    const oppOversActive = (oppFirst && cmOpp.length > 0) || cmRcb.length === 0;
+                    const rcbOversActive = !oppOversActive;
+                %>
+                <% if (cmRcb.length > 0 && cmOpp.length > 0) { %>
+                    <div class="score-subtabs">
+                        <div class="subtab-pair">
+                            <% if (oppFirst) { %>
+                                <button class="overs-subtab-btn active" data-over="opp"><%= displayOpponentName %></button>
+                                <button class="overs-subtab-btn" data-over="rcb"><%= rcbTeamName %></button>
+                            <% } else { %>
+                                <button class="overs-subtab-btn active" data-over="rcb"><%= rcbTeamName %></button>
+                                <button class="overs-subtab-btn" data-over="opp"><%= displayOpponentName %></button>
+                            <% } %>
+                        </div>
+                    </div>
+                <% } %>
+
+                <% if (cmRcb.length > 0) { %>
+                    <div class="overs-content<%= rcbOversActive ? ' active' : '' %>" id="overs-rcb">
+                        <div class="table-scroll">
+                            <table class="bowl-table">
+                                <thead>
+                                    <tr>
+                                        <th><%= t('site.live_score.over') %></th>
+                                        <th><%= t('site.admin.score_at') %></th>
+                                        <th><%= t('site.admin.ball_per_run') %></th>
+                                        <th><%= t('site.admin.description') %></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% for (const cm of cmRcb) { %>
+                                        <tr>
+                                            <td><%= cm.over %></td>
+                                            <td><%= cm.score %></td>
+                                            <td class="overs-runs-cell"><%- ballChips(cm.runs) %></td>
+                                            <td><%= cm.description %></td>
+                                        </tr>
+                                    <% } %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                <% } %>
+
+                <% if (cmOpp.length > 0) { %>
+                    <div class="overs-content<%= oppOversActive ? ' active' : '' %>" id="overs-opp">
+                        <div class="table-scroll">
+                            <table class="bowl-table">
+                                <thead>
+                                    <tr>
+                                        <th><%= t('site.live_score.over') %></th>
+                                        <th><%= t('site.admin.score_at') %></th>
+                                        <th><%= t('site.admin.ball_per_run') %></th>
+                                        <th><%= t('site.admin.description') %></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% for (const cm of cmOpp) { %>
+                                        <tr>
+                                            <td><%= cm.over %></td>
+                                            <td><%= cm.score %></td>
+                                            <td class="overs-runs-cell"><%- ballChips(cm.runs) %></td>
+                                            <td><%= cm.description %></td>
+                                        </tr>
+                                    <% } %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                <% } %>
+            </div>
+            <% } %>
+        </div>
+
+        <p style="margin-top: 2rem; text-align: center;">
+            <a href="/fixtures" class="btn btn-outline"><%= t('site.back_to_matches') %></a>
+        </p>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var tabButtons = Array.prototype.slice.call(document.querySelectorAll('.sb-tab-btn[data-tab]'));
+        var liveScore = document.getElementById('scoreboardLiveScore');
+
+        function activateTab(tabName) {
+            var button = tabButtons.find(function (item) {
+                return item.getAttribute('data-tab') === tabName;
+            });
+            var target = document.getElementById('sb-tab-' + tabName);
+            if (!button || !target) return;
+
+            tabButtons.forEach(function (item) {
+                var active = item === button;
+                item.classList.toggle('active', active);
+                item.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            document.querySelectorAll('.sb-tab-content').forEach(function (panel) {
+                panel.classList.toggle('active', panel === target);
+            });
+            var matchCard = document.getElementById('sbMatchCard');
+            if (matchCard) matchCard.classList.toggle('sb-card-live-hidden', tabName === 'live');
+        }
+
+        tabButtons.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                activateTab(btn.getAttribute('data-tab'));
+            });
+        });
+
+        if (liveScore) {
+            liveScore.addEventListener('scoreboard:status', function (event) {
+                if (event.detail?.status === 'completed') activateTab('summary');
+            });
+            if (liveScore.dataset.status === 'completed') activateTab('summary');
+        }
+
+        function bindSubtabs(buttonSelector, dataAttr, panelClass, idPrefix) {
+            var buttons = Array.prototype.slice.call(document.querySelectorAll(buttonSelector));
+            var panels = Array.prototype.slice.call(document.querySelectorAll(panelClass));
+
+            buttons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var key = btn.getAttribute(dataAttr);
+
+                    buttons.forEach(function (b) {
+                        b.classList.toggle('active', b === btn);
+                    });
+
+                    panels.forEach(function (panel) {
+                        panel.classList.toggle('active', panel.id === idPrefix + key);
+                    });
+                });
+            });
+        }
+
+        bindSubtabs('.score-subtab-btn[data-innings]', 'data-innings', '.scorecard-innings', 'innings-');
+        bindSubtabs('.squad-subtab-btn[data-squad]', 'data-squad', '.squad-content', 'squad-');
+        bindSubtabs('.overs-subtab-btn[data-over]', 'data-over', '.overs-content', 'overs-');
+    });
+    </script>
+<%- include('../../partials/footer') %>

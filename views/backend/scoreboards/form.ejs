@@ -1,0 +1,554 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.edit_scoreboard'), activeRoute: 'admin.scoreboards.edit' }) %>
+<%
+  const standardDismissals = [
+    { value: 'not out', label: t('site.admin.d_not_out') },
+    { value: 'bowled', label: t('site.admin.d_bowled') },
+    { value: 'caught', label: t('site.admin.d_caught') },
+    { value: 'lbw', label: t('site.admin.d_lbw') },
+    { value: 'run out', label: t('site.admin.d_run_out') },
+    { value: 'stumped', label: t('site.admin.d_stumped') },
+    { value: 'c&b', label: t('site.admin.d_caught_bowled') },
+    { value: 'hit wicket', label: t('site.admin.d_hit_wicket') },
+    { value: 'did not bat', label: t('site.admin.d_did_not_bat') },
+  ];
+  const standardDismissalSet = new Set(standardDismissals.map((d) => d.value));
+  const safeBattingRows = Array.isArray(battingRows) ? battingRows : [];
+  const safeBowlingRows = Array.isArray(bowlingRows) ? bowlingRows : [];
+  const safeFowRows = Array.isArray(fowRows) ? fowRows : [];
+  const safeCommentaryRows = Array.isArray(commentaryRows) ? commentaryRows : [];
+  const exByes = extrasRow ? Number(extrasRow.byes || 0) : 0;
+  const exLegByes = extrasRow ? Number(extrasRow.leg_byes || 0) : 0;
+  const exWides = extrasRow ? Number(extrasRow.wides || 0) : 0;
+  const exNoBalls = extrasRow ? Number(extrasRow.no_balls || 0) : 0;
+  const exTotal = exByes + exLegByes + exWides + exNoBalls;
+  const sideLabel = side === 'opponent' ? oppName : 'RCB';
+%>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-edit apl-title-ico"></i> <%= t('site.admin.edit_scoreboard') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li><a class="apl-crumb-link" href="/admin/scoreboards"><%= t('site.admin.scoreboard') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.edit') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/scoreboards" class="apl-tab"><i class="fas fa-list"></i> <%= t('site.admin.manage_scoreboards') %></a>
+        <a href="/admin/scoreboards/<%= match.id %>/edit?team=rcb" class="apl-tab <%= side === 'rcb' ? 'active' : '' %>">RCB</a>
+        <a href="/admin/scoreboards/<%= match.id %>/edit?team=opponent" class="apl-tab <%= side === 'opponent' ? 'active' : '' %>"><%= oppName %></a>
+        <a href="/admin/scoreboards/<%= match.id %>/edit?team=summary" class="apl-tab <%= side === 'summary' ? 'active' : '' %>"><%= t('site.admin.match_result') %></a>
+    </div>
+    <a href="/scoreboard/<%= encodeURIComponent(store.getScoreboardRouteKey(match)) %>" target="_blank" class="apl-exportbtn">
+        <i class="fas fa-external-link-alt"></i> <%= t('site.admin.view') %>
+    </a>
+</div>
+
+<form method="POST" action="/admin/scoreboards/<%= match.id %>" class="apf-card" id="scoreboardEditForm">
+    <input type="hidden" name="side" value="<%= side %>">
+
+    <div class="apf-heading">
+        <i class="fas fa-info-circle apf-heading-ico"></i>
+        <%= match.match_name || ('RCB vs ' + oppName) %> — <%= formatDate(match.match_date, 'd M Y', 'en') %>
+    </div>
+
+    <div class="scb-info-box">
+        <i class="fas fa-users"></i>
+        <span class="scb-info-text">
+            <strong>Real Challenger Boys</strong> (<%= match.rcb_score || '—' %>, <%= match.rcb_overs || '0' %> ov) &bull;
+            <strong><%= oppName %></strong> (<%= match.opponent_score || '—' %>, <%= match.opponent_overs || '0' %> ov) &bull;
+            <strong><%= t('site.admin.venue') %>:</strong> <%= match.venue || 'TBD' %>
+        </span>
+    </div>
+
+    <% if (side === 'summary') { %>
+        <h3 class="apf-heading"><i class="fas fa-trophy apf-heading-ico"></i> <%= t('site.admin.match_result_details') %></h3>
+
+        <div class="apf-row apf-row-3">
+            <div class="apf-group">
+                <label><%= t('site.admin.toss_won_by') %></label>
+                <select name="toss_winner_id">
+                    <option value=""><%= t('site.admin.select_team') %></option>
+                    <% if (rcbTeam) { %>
+                        <option value="<%= rcbTeam.id %>" <%= Number(match.toss_winner_id) === rcbTeam.id ? 'selected' : '' %>><%= rcbTeam.name %></option>
+                    <% } %>
+                    <% if (oppTeam) { %>
+                        <option value="<%= oppTeam.id %>" <%= Number(match.toss_winner_id) === oppTeam.id ? 'selected' : '' %>><%= oppName %></option>
+                    <% } %>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.elected_to') %></label>
+                <select name="toss_elected">
+                    <option value=""><%= t('site.admin.select_one') %></option>
+                    <option value="bat" <%= match.toss_elected === 'bat' ? 'selected' : '' %>><%= t('site.admin.bat') %></option>
+                    <option value="bowl" <%= match.toss_elected === 'bowl' ? 'selected' : '' %>><%= t('site.admin.bowl') %></option>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.winner') %></label>
+                <select name="winner_team_id">
+                    <option value=""><%= t('site.admin.select_winner') %></option>
+                    <% if (rcbTeam) { %>
+                        <option value="<%= rcbTeam.id %>" <%= Number(match.winner_team_id) === rcbTeam.id ? 'selected' : '' %>><%= rcbTeam.name %></option>
+                    <% } %>
+                    <% if (oppTeam) { %>
+                        <option value="<%= oppTeam.id %>" <%= Number(match.winner_team_id) === oppTeam.id ? 'selected' : '' %>><%= oppName %></option>
+                    <% } %>
+                </select>
+            </div>
+        </div>
+
+        <div class="apf-row apf-row-3">
+            <div class="apf-group">
+                <label><%= t('site.admin.player_of_match') %></label>
+                <select name="player_of_match_id">
+                    <option value=""><%= t('site.admin.select_player') %></option>
+                    <% for (const p of summaryPlayers) { %>
+                        <option value="<%= p.id %>" <%= Number(match.player_of_match_id) === p.id ? 'selected' : '' %>><%= p.name %></option>
+                    <% } %>
+                </select>
+                <span class="scb-field-hint"><%= t('site.admin.only_squad_players_hint') %></span>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.status') %></label>
+                <select name="status">
+                    <option value="upcoming" <%= match.status === 'upcoming' ? 'selected' : '' %>><%= t('site.admin.upcoming') %></option>
+                    <option value="live" <%= match.status === 'live' ? 'selected' : '' %>><%= t('site.admin.live') %></option>
+                    <option value="completed" <%= match.status === 'completed' ? 'selected' : '' %>><%= t('site.admin.completed') %></option>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label>First Batting Side</label>
+                <select name="first_team_side">
+                    <option value="rcb" <%= store.getFirstBattingSide(match) === 'rcb' ? 'selected' : '' %>>Real Challenger Boys (1st)</option>
+                    <option value="opponent" <%= store.getFirstBattingSide(match) === 'opponent' ? 'selected' : '' %>><%= oppName %> (1st)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.admin.match_result') %></label>
+                <input type="text" name="result_text" value="<%= match.result_text || '' %>" placeholder="<%= t('site.admin.result_placeholder') %>">
+            </div>
+        </div>
+
+        <div class="apf-actions">
+            <a href="/admin/scoreboards" class="apf-cancel"><i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %></a>
+            <button type="submit" class="apf-submit"><i class="fas fa-save"></i> <%= t('site.admin.update_result') %></button>
+        </div>
+    <% } else { %>
+        <h3 class="apf-heading"><i class="fas fa-chart-bar apf-heading-ico"></i> <%= sideLabel %> — <%= t('site.admin.score_information') %></h3>
+
+        <div class="apf-row apf-row-3">
+            <div class="apf-group">
+                <label><%= t('site.admin.runs') %></label>
+                <input type="number" id="scbRuns" name="runs" min="0" max="999" value="<%= teamRuns %>" class="<%= Number(teamRuns) === 0 ? 'scb-zero-value' : '' %>">
+                <span class="scb-field-hint"><%= t('site.admin.score_hint') %></span>
+                <span class="scb-error-text" id="scbRunsErr"><%= t('site.admin.score_error') %></span>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.wickets') %></label>
+                <input type="number" id="scbWickets" name="wickets" min="0" max="10" value="<%= teamWickets %>" class="<%= Number(teamWickets) === 0 ? 'scb-zero-value' : '' %>">
+                <span class="scb-field-hint"><%= t('site.admin.wickets_hint') %></span>
+                <span class="scb-error-text" id="scbWicketsErr"><%= t('site.admin.wickets_error') %></span>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.overs') %></label>
+                <input type="text" id="scbOvers" name="overs" value="<%= teamOvers %>" placeholder="e.g. 15.0">
+                <span class="scb-field-hint"><%= t('site.admin.overs_hint') %></span>
+            </div>
+        </div>
+
+        <div class="scb-score-tabs" role="tablist">
+            <button type="button" class="scb-score-tab active" data-scb-tab="tab-batting"><i class="fas fa-baseball-bat-ball"></i> <%= t('site.admin.batting_stats') %></button>
+            <button type="button" class="scb-score-tab" data-scb-tab="tab-bowling"><i class="fas fa-bowling-ball"></i> <%= t('site.admin.bowling_stats') %></button>
+            <button type="button" class="scb-score-tab" data-scb-tab="tab-extras"><i class="fas fa-plus-square"></i> <%= t('site.admin.extras') %></button>
+            <button type="button" class="scb-score-tab" data-scb-tab="tab-fow"><i class="fas fa-chart-line"></i> <%= t('site.admin.fall_of_wickets') %></button>
+            <button type="button" class="scb-score-tab" data-scb-tab="tab-commentary"><i class="fas fa-comments"></i> <%= t('site.admin.commentary') %></button>
+        </div>
+
+        <!-- Batting Panel -->
+        <div class="scb-tab-panel active" id="tab-batting">
+            <div class="apf-stat-wrap">
+                <table class="apf-stat-table">
+                    <thead>
+                        <tr>
+                            <th><%= t('site.admin.batter') %></th>
+                            <th><%= t('site.admin.dismissal') %></th>
+                            <th><%= t('site.admin.fielder') %></th>
+                            <th><%= t('site.admin.bowler') %></th>
+                            <th><%= t('site.admin.runs_short') %></th>
+                            <th><%= t('site.admin.balls_short') %></th>
+                            <th><%= t('site.admin.fours_short') %></th>
+                            <th><%= t('site.admin.sixes_short') %></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="scbBattingBody">
+                        <% safeBattingRows.forEach((row, idx) => {
+                          const disVal = String(row.dismissal || 'not out');
+                          const disLower = disVal.toLowerCase();
+                          const noBowler = disLower === 'not out' || disLower === 'did not bat' || disLower === 'run out';
+                          const noFielder = disLower === 'not out' || disLower === 'did not bat' || disLower === 'bowled' || disLower === 'lbw' || disLower === 'hit wicket';
+                        %>
+                            <tr class="scb-bat-row">
+                                <td class="apf-st-player">
+                                    <select name="batting[<%= idx %>][player_id]" required>
+                                        <option value=""><%= t('site.admin.select_batter') %></option>
+                                        <% for (const p of battingPlayers) { %>
+                                            <option value="<%= p.id %>" <%= Number(row.player_id) === p.id ? 'selected' : '' %>><%= p.name %></option>
+                                        <% } %>
+                                    </select>
+                                </td>
+                                <td>
+                                    <select name="batting[<%= idx %>][dismissal]" class="scb-dismissal-select">
+                                        <% if (!standardDismissalSet.has(disLower) && disVal) { %>
+                                            <option value="<%= disVal %>" selected><%= disVal %></option>
+                                        <% } %>
+                                        <% for (const d of standardDismissals) { %>
+                                            <option value="<%= d.value %>" <%= disLower === d.value ? 'selected' : '' %>><%= d.label %></option>
+                                        <% } %>
+                                    </select>
+                                </td>
+                                <td class="scb-fielder-cell <%= noFielder ? 'scb-cell-off' : '' %>">
+                                    <select name="batting[<%= idx %>][fielder_id]">
+                                        <option value=""><%= t('site.admin.select_one') %></option>
+                                        <% for (const p of bowlingPlayers) { %>
+                                            <option value="<%= p.id %>" <%= Number(row.fielder_id) === p.id ? 'selected' : '' %>><%= p.name %></option>
+                                        <% } %>
+                                    </select>
+                                </td>
+                                <td class="scb-bowler-cell <%= noBowler ? 'scb-cell-off' : '' %>">
+                                    <select name="batting[<%= idx %>][bowler_id]">
+                                        <option value=""><%= t('site.admin.select_bowler') %></option>
+                                        <% for (const p of bowlingPlayers) { %>
+                                            <option value="<%= p.id %>" <%= Number(row.bowler_id) === p.id ? 'selected' : '' %>><%= p.name %></option>
+                                        <% } %>
+                                    </select>
+                                </td>
+                                <td><input type="number" min="0" name="batting[<%= idx %>][runs]" value="<%= Number(row.runs || 0) %>" class="<%= Number(row.runs || 0) === 0 ? 'scb-zero-value' : '' %>"></td>
+                                <td><input type="number" min="0" name="batting[<%= idx %>][balls]" value="<%= Number(row.balls || 0) %>" class="<%= Number(row.balls || 0) === 0 ? 'scb-zero-value' : '' %>"></td>
+                                <td><input type="number" min="0" name="batting[<%= idx %>][fours]" value="<%= Number(row.fours || 0) %>" class="<%= Number(row.fours || 0) === 0 ? 'scb-zero-value' : '' %>"></td>
+                                <td><input type="number" min="0" name="batting[<%= idx %>][sixes]" value="<%= Number(row.sixes || 0) %>" class="<%= Number(row.sixes || 0) === 0 ? 'scb-zero-value' : '' %>"></td>
+                                <td><button type="button" class="apf-stat-del" title="<%= t('site.admin.remove') %>"><i class="fas fa-times"></i></button></td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+                <button type="button" class="apf-stat-add" id="scbAddBatter"><i class="fas fa-plus"></i> <%= t('site.admin.add_batter') %></button>
+            </div>
+        </div>
+
+        <!-- Bowling Panel -->
+        <div class="scb-tab-panel" id="tab-bowling">
+            <div class="apf-stat-wrap">
+                <table class="apf-stat-table">
+                    <thead>
+                        <tr>
+                            <th><%= t('site.admin.bowler') %></th>
+                            <th><%= t('site.admin.overs_col') %></th>
+                            <th><%= t('site.admin.maidens_col') %></th>
+                            <th><%= t('site.admin.runs_short') %></th>
+                            <th><%= t('site.admin.wickets_col') %></th>
+                            <th><%= t('site.admin.wides_col') %></th>
+                            <th><%= t('site.admin.noballs_col') %></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="scbBowlingBody">
+                        <% safeBowlingRows.forEach((row, idx) => { %>
+                            <tr class="scb-bowl-row">
+                                <td class="apf-st-player">
+                                    <select name="bowling[<%= idx %>][player_id]" required>
+                                        <option value=""><%= t('site.admin.select_bowler') %></option>
+                                        <% for (const p of bowlingPlayers) { %>
+                                            <option value="<%= p.id %>" <%= Number(row.player_id) === p.id ? 'selected' : '' %>><%= p.name %></option>
+                                        <% } %>
+                                    </select>
+                                </td>
+                                <td><input type="text" name="bowling[<%= idx %>][overs]" value="<%= row.overs || '0' %>" placeholder="0.0"></td>
+                                <td><input type="number" min="0" name="bowling[<%= idx %>][maidens]" value="<%= Number(row.maidens || 0) %>" class="<%= Number(row.maidens || 0) === 0 ? 'scb-zero-value' : '' %>"></td>
+                                <td><input type="number" min="0" name="bowling[<%= idx %>][runs]" value="<%= Number(row.runs || 0) %>" class="<%= Number(row.runs || 0) === 0 ? 'scb-zero-value' : '' %>"></td>
+                                <td><input type="number" min="0" name="bowling[<%= idx %>][wickets]" value="<%= Number(row.wickets || 0) %>" class="<%= Number(row.wickets || 0) === 0 ? 'scb-zero-value' : '' %>"></td>
+                                <td><input type="number" min="0" name="bowling[<%= idx %>][wides]" value="<%= Number(row.wides || 0) %>" class="<%= Number(row.wides || 0) === 0 ? 'scb-zero-value' : '' %>"></td>
+                                <td><input type="number" min="0" name="bowling[<%= idx %>][noballs]" value="<%= Number(row.noballs || 0) %>" class="<%= Number(row.noballs || 0) === 0 ? 'scb-zero-value' : '' %>"></td>
+                                <td><button type="button" class="apf-stat-del" title="<%= t('site.admin.remove') %>"><i class="fas fa-times"></i></button></td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+                <button type="button" class="apf-stat-add" id="scbAddBowler"><i class="fas fa-plus"></i> <%= t('site.admin.add_bowler') %></button>
+            </div>
+        </div>
+
+        <!-- Extras Panel -->
+        <div class="scb-tab-panel" id="tab-extras">
+            <div class="scb-extras-grid">
+                <div class="apf-group">
+                    <label><%= t('site.admin.byes') %></label>
+                    <input type="number" min="0" name="byes" value="<%= exByes %>" class="scb-extra-inp <%= exByes === 0 ? 'scb-zero-value' : '' %>">
+                </div>
+                <div class="apf-group">
+                    <label><%= t('site.admin.leg_byes') %></label>
+                    <input type="number" min="0" name="leg_byes" value="<%= exLegByes %>" class="scb-extra-inp <%= exLegByes === 0 ? 'scb-zero-value' : '' %>">
+                </div>
+                <div class="apf-group">
+                    <label><%= t('site.admin.wides_col') %></label>
+                    <input type="number" min="0" name="wides" value="<%= exWides %>" class="scb-extra-inp <%= exWides === 0 ? 'scb-zero-value' : '' %>">
+                </div>
+                <div class="apf-group">
+                    <label><%= t('site.admin.noballs_col') %></label>
+                    <input type="number" min="0" name="no_balls" value="<%= exNoBalls %>" class="scb-extra-inp <%= exNoBalls === 0 ? 'scb-zero-value' : '' %>">
+                </div>
+            </div>
+            <div class="scb-extras-total">
+                <label><%= t('site.admin.total_extras') %></label>
+                <span class="scb-extras-total-value" id="scbExtrasTotal"><%= exTotal %></span>
+            </div>
+        </div>
+
+        <!-- Fall of Wickets Panel -->
+        <div class="scb-tab-panel" id="tab-fow">
+            <div class="apf-stat-wrap">
+                <table class="apf-stat-table">
+                    <thead>
+                        <tr>
+                            <th><%= t('site.admin.wicket_no') %></th>
+                            <th><%= t('site.admin.player_out') %></th>
+                            <th><%= t('site.admin.over') %></th>
+                            <th><%= t('site.admin.score') %></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="scbFowBody">
+                        <% safeFowRows.forEach((row, idx) => { %>
+                            <tr class="scb-fow-row">
+                                <td><input type="text" name="fow[<%= idx %>][wicket_no]" value="<%= row.wicket_no || (idx + 1) %>"></td>
+                                <td class="apf-st-player">
+                                    <select name="fow[<%= idx %>][player_id]">
+                                        <option value=""><%= t('site.admin.select_player') %></option>
+                                        <% for (const p of battingPlayers) { %>
+                                            <option value="<%= p.id %>" <%= Number(row.player_id) === p.id ? 'selected' : '' %>><%= p.name %></option>
+                                        <% } %>
+                                    </select>
+                                </td>
+                                <td><input type="text" name="fow[<%= idx %>][over]" value="<%= row.over || '' %>" placeholder="e.g. 4.2"></td>
+                                <td><input type="text" name="fow[<%= idx %>][score]" value="<%= row.score || '' %>" placeholder="e.g. 32"></td>
+                                <td><button type="button" class="apf-stat-del" title="<%= t('site.admin.remove') %>"><i class="fas fa-times"></i></button></td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+                <button type="button" class="apf-stat-add" id="scbAddFow"><i class="fas fa-plus"></i> <%= t('site.admin.add_wicket') %></button>
+            </div>
+        </div>
+
+        <!-- Commentary Panel -->
+        <div class="scb-tab-panel" id="tab-commentary">
+            <div class="apf-stat-wrap">
+                <table class="apf-stat-table">
+                    <thead>
+                        <tr>
+                            <th><%= t('site.admin.end_of_over') %></th>
+                            <th><%= t('site.admin.score_at') %></th>
+                            <th><%= t('site.admin.ball_number') %></th>
+                            <th><%= t('site.admin.ball_per_run') %></th>
+                            <th><%= t('site.admin.commentary') %></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="scbCommBody">
+                        <% safeCommentaryRows.forEach((row, idx) => { %>
+                            <tr class="scb-comm-row">
+                                <td><input type="text" name="commentary[<%= idx %>][over_number]" value="<%= row.over_number || '' %>" placeholder="1"></td>
+                                <td><input type="text" name="commentary[<%= idx %>][score_at]" value="<%= row.score_at || '' %>" placeholder="12-0"></td>
+                                <td><input type="text" name="commentary[<%= idx %>][ball_number]" value="<%= row.ball_number || '' %>" placeholder="6"></td>
+                                <td><input type="text" name="commentary[<%= idx %>][ball_per_run]" value="<%= row.ball_per_run || '' %>" placeholder="1 4 0 2 1 4"></td>
+                                <td class="apf-st-wide"><textarea rows="1" name="commentary[<%= idx %>][description]"><%= row.description || '' %></textarea></td>
+                                <td><button type="button" class="apf-stat-del" title="<%= t('site.admin.remove') %>"><i class="fas fa-times"></i></button></td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+                <button type="button" class="apf-stat-add" id="scbAddComm"><i class="fas fa-plus"></i> <%= t('site.admin.add_commentary') %></button>
+            </div>
+        </div>
+
+        <div class="apf-actions">
+            <a href="/admin/scoreboards" class="apf-cancel"><i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %></a>
+            <button type="submit" class="apf-submit"><i class="fas fa-save"></i> <%= t('site.admin.save') %></button>
+        </div>
+    <% } %>
+</form>
+
+<% if (side !== 'summary') { %>
+<script>
+(function () {
+    var battingPlayers = <%- JSON.stringify(battingPlayers.map((p) => ({ id: p.id, name: p.name }))) %>;
+    var bowlingPlayers = <%- JSON.stringify(bowlingPlayers.map((p) => ({ id: p.id, name: p.name }))) %>;
+    var dismissals = <%- JSON.stringify(standardDismissals) %>;
+    var labels = {
+        select_batter: <%- JSON.stringify(t('site.admin.select_batter')) %>,
+        select_bowler: <%- JSON.stringify(t('site.admin.select_bowler')) %>,
+        select_one: <%- JSON.stringify(t('site.admin.select_one')) %>,
+        select_player: <%- JSON.stringify(t('site.admin.select_player')) %>,
+        remove: <%- JSON.stringify(t('site.admin.remove')) %>
+    };
+
+    function esc(v) {
+        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function playerOpts(pool, emptyLabel) {
+        var html = '<option value="">' + esc(emptyLabel) + '</option>';
+        pool.forEach(function (p) {
+            html += '<option value="' + p.id + '">' + esc(p.name) + '</option>';
+        });
+        return html;
+    }
+
+    // Score tabs
+    document.querySelectorAll('.scb-score-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+            document.querySelectorAll('.scb-score-tab').forEach(function (t) { t.classList.remove('active'); });
+            document.querySelectorAll('.scb-tab-panel').forEach(function (p) { p.classList.remove('active'); });
+            tab.classList.add('active');
+            var panel = document.getElementById(tab.getAttribute('data-scb-tab'));
+            if (panel) panel.classList.add('active');
+        });
+    });
+
+    // Zero dimming on numeric inputs
+    document.getElementById('scoreboardEditForm').addEventListener('input', function (e) {
+        var inp = e.target;
+        if (inp.matches('input[type="number"]')) {
+            inp.classList.toggle('scb-zero-value', inp.value === '0');
+        }
+        if (inp.classList.contains('scb-extra-inp')) {
+            var sum = 0;
+            document.querySelectorAll('.scb-extra-inp').forEach(function (el) {
+                sum += Math.max(0, parseInt(el.value || '0', 10) || 0);
+            });
+            var totEl = document.getElementById('scbExtrasTotal');
+            if (totEl) totEl.textContent = String(sum);
+        }
+    });
+
+    function syncDismissalCells(sel) {
+        var tr = sel.closest('tr');
+        if (!tr) return;
+        var val = String(sel.value || '').toLowerCase();
+        var fielderCell = tr.querySelector('.scb-fielder-cell');
+        var bowlerCell = tr.querySelector('.scb-bowler-cell');
+        var noBowler = val === 'not out' || val === 'did not bat' || val === 'run out';
+        var noFielder = val === 'not out' || val === 'did not bat' || val === 'bowled' || val === 'lbw' || val === 'hit wicket';
+        if (fielderCell) fielderCell.classList.toggle('scb-cell-off', noFielder);
+        if (bowlerCell) bowlerCell.classList.toggle('scb-cell-off', noBowler);
+    }
+
+    document.getElementById('scoreboardEditForm').addEventListener('change', function (e) {
+        if (e.target.classList.contains('scb-dismissal-select')) {
+            syncDismissalCells(e.target);
+        }
+    });
+
+    function reindexRows(tbodySelector, prefix) {
+        var rows = document.querySelectorAll(tbodySelector + ' tr');
+        rows.forEach(function (tr, i) {
+            tr.querySelectorAll('[name]').forEach(function (field) {
+                var n = field.getAttribute('name');
+                if (n) field.setAttribute('name', n.replace(new RegExp('^' + prefix + '\\[\\d+\\]'), prefix + '[' + i + ']'));
+            });
+        });
+    }
+
+    document.getElementById('scoreboardEditForm').addEventListener('click', function (e) {
+        var delBtn = e.target.closest('.apf-stat-del');
+        if (!delBtn) return;
+        var tr = delBtn.closest('tr');
+        var tbody = tr ? tr.parentElement : null;
+        if (tr) tr.remove();
+        if (tbody) {
+            if (tbody.id === 'scbBattingBody') reindexRows('#scbBattingBody', 'batting');
+            else if (tbody.id === 'scbBowlingBody') reindexRows('#scbBowlingBody', 'bowling');
+            else if (tbody.id === 'scbFowBody') reindexRows('#scbFowBody', 'fow');
+            else if (tbody.id === 'scbCommBody') reindexRows('#scbCommBody', 'commentary');
+        }
+    });
+
+    document.getElementById('scbAddBatter').addEventListener('click', function () {
+        var tbody = document.getElementById('scbBattingBody');
+        var idx = tbody.querySelectorAll('tr').length;
+        var disHtml = dismissals.map(function (d) {
+            return '<option value="' + esc(d.value) + '">' + esc(d.label) + '</option>';
+        }).join('');
+        var tr = document.createElement('tr');
+        tr.className = 'scb-bat-row';
+        tr.innerHTML =
+            '<td class="apf-st-player"><select name="batting[' + idx + '][player_id]" required>' + playerOpts(battingPlayers, labels.select_batter) + '</select></td>' +
+            '<td><select name="batting[' + idx + '][dismissal]" class="scb-dismissal-select">' + disHtml + '</select></td>' +
+            '<td class="scb-fielder-cell scb-cell-off"><select name="batting[' + idx + '][fielder_id]">' + playerOpts(bowlingPlayers, labels.select_one) + '</select></td>' +
+            '<td class="scb-bowler-cell scb-cell-off"><select name="batting[' + idx + '][bowler_id]">' + playerOpts(bowlingPlayers, labels.select_bowler) + '</select></td>' +
+            '<td><input type="number" min="0" name="batting[' + idx + '][runs]" value="0" class="scb-zero-value"></td>' +
+            '<td><input type="number" min="0" name="batting[' + idx + '][balls]" value="0" class="scb-zero-value"></td>' +
+            '<td><input type="number" min="0" name="batting[' + idx + '][fours]" value="0" class="scb-zero-value"></td>' +
+            '<td><input type="number" min="0" name="batting[' + idx + '][sixes]" value="0" class="scb-zero-value"></td>' +
+            '<td><button type="button" class="apf-stat-del" title="' + esc(labels.remove) + '"><i class="fas fa-times"></i></button></td>';
+        tbody.appendChild(tr);
+    });
+
+    document.getElementById('scbAddBowler').addEventListener('click', function () {
+        var tbody = document.getElementById('scbBowlingBody');
+        var idx = tbody.querySelectorAll('tr').length;
+        var tr = document.createElement('tr');
+        tr.className = 'scb-bowl-row';
+        tr.innerHTML =
+            '<td class="apf-st-player"><select name="bowling[' + idx + '][player_id]" required>' + playerOpts(bowlingPlayers, labels.select_bowler) + '</select></td>' +
+            '<td><input type="text" name="bowling[' + idx + '][overs]" value="0" placeholder="0.0"></td>' +
+            '<td><input type="number" min="0" name="bowling[' + idx + '][maidens]" value="0" class="scb-zero-value"></td>' +
+            '<td><input type="number" min="0" name="bowling[' + idx + '][runs]" value="0" class="scb-zero-value"></td>' +
+            '<td><input type="number" min="0" name="bowling[' + idx + '][wickets]" value="0" class="scb-zero-value"></td>' +
+            '<td><input type="number" min="0" name="bowling[' + idx + '][wides]" value="0" class="scb-zero-value"></td>' +
+            '<td><input type="number" min="0" name="bowling[' + idx + '][noballs]" value="0" class="scb-zero-value"></td>' +
+            '<td><button type="button" class="apf-stat-del" title="' + esc(labels.remove) + '"><i class="fas fa-times"></i></button></td>';
+        tbody.appendChild(tr);
+    });
+
+    document.getElementById('scbAddFow').addEventListener('click', function () {
+        var tbody = document.getElementById('scbFowBody');
+        var idx = tbody.querySelectorAll('tr').length;
+        var tr = document.createElement('tr');
+        tr.className = 'scb-fow-row';
+        tr.innerHTML =
+            '<td><input type="text" name="fow[' + idx + '][wicket_no]" value="' + (idx + 1) + '"></td>' +
+            '<td class="apf-st-player"><select name="fow[' + idx + '][player_id]">' + playerOpts(battingPlayers, labels.select_player) + '</select></td>' +
+            '<td><input type="text" name="fow[' + idx + '][over]" value="" placeholder="e.g. 4.2"></td>' +
+            '<td><input type="text" name="fow[' + idx + '][score]" value="" placeholder="e.g. 32"></td>' +
+            '<td><button type="button" class="apf-stat-del" title="' + esc(labels.remove) + '"><i class="fas fa-times"></i></button></td>';
+        tbody.appendChild(tr);
+    });
+
+    document.getElementById('scbAddComm').addEventListener('click', function () {
+        var tbody = document.getElementById('scbCommBody');
+        var idx = tbody.querySelectorAll('tr').length;
+        var tr = document.createElement('tr');
+        tr.className = 'scb-comm-row';
+        tr.innerHTML =
+            '<td><input type="text" name="commentary[' + idx + '][over_number]" value="" placeholder="1"></td>' +
+            '<td><input type="text" name="commentary[' + idx + '][score_at]" value="" placeholder="12-0"></td>' +
+            '<td><input type="text" name="commentary[' + idx + '][ball_number]" value="" placeholder="6"></td>' +
+            '<td><input type="text" name="commentary[' + idx + '][ball_per_run]" value="" placeholder="1 4 0 2 1 4"></td>' +
+            '<td class="apf-st-wide"><textarea rows="1" name="commentary[' + idx + '][description]"></textarea></td>' +
+            '<td><button type="button" class="apf-stat-del" title="' + esc(labels.remove) + '"><i class="fas fa-times"></i></button></td>';
+        tbody.appendChild(tr);
+    });
+})();
+</script>
+<% } %>
+
+<%- include('../partials/layout-end') %>

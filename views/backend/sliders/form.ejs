@@ -1,0 +1,53 @@
+<%
+  const isEdit = Boolean(slider && slider.id);
+%>
+<%- include('../partials/layout-start', { pageTitle: isEdit ? t('site.admin.edit') : t('site.admin.add_slider'), activeRoute: 'admin.sliders.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-sliders apl-title-ico"></i> <%= isEdit ? t('site.admin.edit') : t('site.admin.add_slider') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li><a class="apl-crumb-link" href="/admin/sliders"><%= t('site.admin.slider') %> /</a></li>
+            <li class="apl-crumb-current"><%= isEdit ? t('site.admin.edit') : t('site.admin.add') %></li>
+        </ol>
+    </nav>
+</div>
+
+<form method="POST" class="apf-card" action="<%= isEdit ? ('/admin/sliders/' + slider.id) : '/admin/sliders' %>">
+    <h3 class="apf-heading"><i class="fas fa-info-circle apf-heading-ico"></i> <%= t('site.admin.slider_information') %></h3>
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.title') %></label>
+            <input type="text" name="title" value="<%= slider ? (slider.title || '') : '' %>" placeholder="<%= t('site.admin.title') %>">
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.title_bn') %></label>
+            <input type="text" name="title_bn" value="<%= slider ? (slider.title_bn || '') : '' %>" placeholder="<%= t('site.admin.title_bn') %>">
+        </div>
+    </div>
+    <div class="apf-row apf-row-3">
+        <div class="apf-group">
+            <label><%= t('site.admin.image') %></label>
+            <input type="text" name="image" value="<%= slider ? (slider.image || '') : '' %>" placeholder="images/slider/...">
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.sort_order') %></label>
+            <input type="number" name="sort_order" value="<%= slider ? (slider.sort_order ?? 0) : 0 %>">
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.status') %></label>
+            <%- include('../partials/status-control', {
+                statusName: 'is_active',
+                statusId: 'sliderStatus',
+                statusActive: slider ? Boolean(normalizeBool(slider.is_active)) : true,
+            }) %>
+        </div>
+    </div>
+    <div class="apf-actions">
+        <a href="/admin/sliders" class="apf-cancel"><i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %></a>
+        <button type="submit" class="apf-submit"><i class="fas fa-save"></i> <%= t('site.admin.save') %></button>
+    </div>
+</form>
+
+<%- include('../partials/layout-end') %>

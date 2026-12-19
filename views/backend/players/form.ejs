@@ -1,0 +1,344 @@
+<%
+  const isEdit = Boolean(player && player.id);
+  const pageTitleText = isEdit ? (t('site.admin.edit') + ' — ' + player.name) : t('site.admin.add_player');
+%>
+<%- include('../partials/layout-start', { pageTitle: pageTitleText, activeRoute: isEdit ? 'admin.players.edit' : 'admin.players.create' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-user-plus apl-title-ico"></i> <%= isEdit ? t('site.admin.edit') : t('site.admin.add_player') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li><a class="apl-crumb-link" href="/admin/players"><%= t('site.admin.players') %> /</a></li>
+            <li class="apl-crumb-current"><%= isEdit ? t('site.admin.edit') : t('site.admin.add') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/players" class="apl-tab <%= isEdit ? 'active' : '' %>">
+            <i class="fas fa-list"></i> <%= t('site.admin.manage_players') %>
+        </a>
+        <a href="/admin/players/create" class="apl-tab <%= isEdit ? '' : 'active' %>">
+            <i class="fas fa-plus-circle"></i> <%= t('site.admin.add_player') %>
+        </a>
+    </div>
+    <a href="/admin/players/create" class="apl-addbtn">
+        <i class="fas fa-plus-circle"></i> <%= t('site.admin.add_player') %>
+    </a>
+</div>
+
+<div class="apf-card">
+    <h3 class="apf-heading"><i class="fas fa-info-circle apf-heading-ico"></i> <%= t('site.admin.player_information') %></h3>
+    <form method="POST" enctype="multipart/form-data" class="apf-form" action="<%= isEdit ? ('/admin/players/' + player.id) : '/admin/players' %>">
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.admin.player_image') %></label>
+                <div class="apf-upload">
+                    <div class="apf-upload-btn-wrap">
+                        <div class="apf-upload-btn">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <span><%= t('site.admin.choose_image') %></span>
+                        </div>
+                        <input type="file" name="photo" id="photo" accept="image/*">
+                    </div>
+                    <div class="apf-preview-wrap">
+                        <img id="imagePreview" src="<%= player && player.photo ? normalizeAssetPath(player.photo) : asset('images/user_profile.png') %>" alt="Preview" class="apf-preview">
+                    </div>
+                </div>
+                <div class="apf-file-name" id="photoFileName"></div>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.select_role_icon') %></label>
+                <div class="apf-icon-grid">
+                    <% const defaultIcon = roleIcons.find((icon) => icon.name.toLowerCase().includes('batsman')); %>
+                    <% for (const icon of roleIcons) {
+                        const selectedIconId = player ? Number(player.role_icon_id || 0) : Number(defaultIcon?.id || 0);
+                        const roleFromIcon = icon.name.toLowerCase().includes('wicket')
+                            ? 'Wicketkeeper'
+                            : (icon.name.toLowerCase().includes('all') ? 'All-rounder' : (icon.name.toLowerCase().includes('bowler') ? 'Bowler' : 'Batsman'));
+                    %>
+                        <label class="apf-icon-option <%= selectedIconId === icon.id ? 'selected' : '' %>">
+                            <input type="radio" name="role_icon_id" value="<%= icon.id %>" data-role="<%= roleFromIcon %>" <%= selectedIconId === icon.id ? 'checked' : '' %>>
+                            <span class="apf-radio"></span>
+                            <span class="apf-icon-box">
+                                <% if (/\.(webp|png|jpe?g|gif|svg)$/i.test(icon.icon)) { %>
+                                    <img src="<%= normalizeAssetPath(icon.icon) %>" alt="<%= icon.name %>">
+                                <% } else { %>
+                                    <i class="<%= icon.icon || 'fas fa-user-tie' %>"></i>
+                                <% } %>
+                            </span>
+                        </label>
+                    <% } %>
+                    <% if (!roleIcons.length) { %><p class="apf-empty-note"><%= t('site.admin.no_data') %></p><% } %>
+                </div>
+            </div>
+        </div>
+
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.admin.first_name_en') %> <span class="apf-required">*</span></label>
+                <input type="text" name="name" value="<%= player ? player.name : '' %>" placeholder="Enter name in English" required>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.first_name_bn') %></label>
+                <input type="text" name="name_bn" value="<%= player ? (player.name_bn || '') : '' %>" placeholder="বাংলায় নাম লিখুন">
+            </div>
+        </div>
+
+        <div class="apf-row">
+            <div class="apf-group">
+                <label>Mobile No.</label>
+                <div class="apf-phone-control">
+                    <span>+88</span>
+                    <input type="tel" name="phone" id="playerPhone" value="<%= player && player.phone ? String(player.phone).replace(/^\+88/, '').replace(/(\d{4})(\d{3})(\d{4})/, '$1 $2 $3') : '' %>" placeholder="0171 234 5678" inputmode="tel" pattern="01[0-9]{2}\s?[0-9]{3}\s?[0-9]{4}" maxlength="16">
+                </div>
+            </div>
+            <div class="apf-group">
+                <label>Email (Optional)</label>
+                <input type="email" name="email" value="<%= player ? (player.email || '') : '' %>">
+            </div>
+        </div>
+
+        <div class="apf-row apf-row-4">
+            <div class="apf-group">
+                <label><%= t('site.admin.playing_role') %> <span class="apf-required">*</span></label>
+                <select name="role" id="playingRole" required>
+                    <% for (const role of ['Batsman', 'Bowler', 'All-rounder', 'Wicketkeeper']) { %>
+                        <option value="<%= role %>" <%= (player ? player.role : 'Batsman') === role ? 'selected' : '' %>><%= role %></option>
+                    <% } %>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.jersey_number') %></label>
+                <select name="jersey_size">
+                    <option value="">--</option>
+                    <% for (const size of ['S/36', 'M/38', 'L/40', 'XL/42', 'XXL/44']) { %>
+                        <option value="<%= size %>" <%= player && player.jersey_size === size ? 'selected' : '' %>><%= size %></option>
+                    <% } %>
+                    <% if (player && player.jersey_number && !['S/36', 'M/38', 'L/40', 'XL/42', 'XXL/44'].includes(String(player.jersey_number))) { %>
+                        <option value="<%= player.jersey_number %>" selected><%= player.jersey_number %></option>
+                    <% } %>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.batting_style') %></label>
+                <select name="batting_style">
+                    <option value="">--</option>
+                    <% for (const opt of ['Right Handed', 'Left Handed']) { %>
+                        <option value="<%= opt %>" <%= (player ? player.batting_style : 'Right Handed') === opt ? 'selected' : '' %>><%= opt %></option>
+                    <% } %>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.bowling_style') %></label>
+                <select name="bowling_style">
+                    <option value="">-- <%= t('site.admin.select_bowling_style') %> --</option>
+                    <% for (const opt of ['Right Arm Fast', 'Right Arm Medium', 'Left Arm Fast', 'Left Arm Medium', 'Right Arm Off Break', 'Right Arm Leg Break', 'Left Arm Orthodox Spin', 'Left Arm Wrist Spin']) { %>
+                        <option value="<%= opt %>" <%= (player ? player.bowling_style : '') === opt ? 'selected' : '' %>><%= opt %></option>
+                    <% } %>
+                </select>
+            </div>
+        </div>
+
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.admin.district') %></label>
+                <select name="district_id" id="districtSelect">
+                    <option value="">-- <%= t('site.admin.select_district') %> --</option>
+                    <% for (const district of districts) { %>
+                        <option value="<%= district.id %>" <%= player && Number(player.district_id || 0) === district.id ? 'selected' : '' %>><%= locale === 'bn' && district.name_bn ? district.name_bn : district.name %></option>
+                    <% } %>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.thana') %></label>
+                <select name="thana_id" id="thanaSelect">
+                    <option value="">-- <%= t('site.admin.select_thana') %> --</option>
+                    <% for (const thana of thanas) { %>
+                        <option value="<%= thana.id %>" data-district="<%= thana.parent_id %>" <%= player && Number(player.thana_id || 0) === thana.id ? 'selected' : '' %>><%= locale === 'bn' && thana.name_bn ? thana.name_bn : thana.name %></option>
+                    <% } %>
+                </select>
+            </div>
+        </div>
+
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.admin.village') %></label>
+                <input type="text" name="village" value="<%= player ? (player.village || '') : '' %>" placeholder="Enter village name">
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.post_office') %></label>
+                <input type="text" name="post_office" value="<%= player ? (player.post_office || '') : '' %>" placeholder="Enter post office name">
+            </div>
+        </div>
+
+        <div class="apf-row apf-row-3">
+            <div class="apf-group">
+                <label><%= t('site.admin.religion') %></label>
+                <select name="religion">
+                    <% for (const opt of ['Islam', 'Hinduism', 'Christianity', 'Buddhism', 'Other']) { %>
+                        <option value="<%= opt %>" <%= (player ? player.religion : 'Islam') === opt ? 'selected' : '' %>><%= opt %></option>
+                    <% } %>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.dob') %></label>
+                <input type="date" name="date_of_birth" value="<%= player && player.date_of_birth ? String(player.date_of_birth).slice(0, 10) : '' %>">
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.blood_group') %></label>
+                <select name="blood_group">
+                    <option value="">-- <%= t('site.admin.select_blood_group') %> --</option>
+                    <% for (const opt of ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-']) { %>
+                        <option value="<%= opt %>" <%= (player ? player.blood_group : '') === opt ? 'selected' : '' %>><%= opt %></option>
+                    <% } %>
+                </select>
+            </div>
+        </div>
+
+        <div class="apf-row apf-row-3">
+            <div class="apf-group">
+                <label><%= t('site.admin.debut') %></label>
+                <input type="date" name="debut" value="<%= player && player.debut ? String(player.debut).slice(0, 10) : '' %>">
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.nationality') %></label>
+                <input type="text" name="nationality" value="<%= player ? (player.nationality || 'Bangladesh') : 'Bangladesh' %>">
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.player_tag') %></label>
+                <input type="text" name="player_tag" value="<%= player ? (player.player_tag || '') : '' %>" placeholder="e.g., The Wall">
+            </div>
+        </div>
+
+        <div class="apf-row apf-player-extra-row">
+            <div class="apf-group">
+                <label><%= t('site.be_a_player_page.height') %></label>
+                <input type="text" name="height" value="<%= player ? (player.height || '') : '' %>" placeholder="e.g. 5'8&quot;">
+            </div>
+            <div class="apf-group apf-facebook-group">
+                <label><%= t('site.be_a_player_page.facebook_id') %> (Optional)</label>
+                <input type="text" name="facebook_id" value="<%= player ? (player.facebook_id || '') : '' %>" placeholder="Facebook ID">
+            </div>
+        </div>
+
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.admin.description_en') %></label>
+                <textarea name="bio" placeholder="Enter player description in English"><%= player ? (player.bio || '') : '' %></textarea>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.description_bn') %></label>
+                <textarea name="bio_bn" placeholder="বাংলায় প্লেয়ারের বর্ণনা লিখুন"><%= player ? (player.bio_bn || '') : '' %></textarea>
+            </div>
+        </div>
+
+        <div class="apf-row">
+            <div class="apf-group apf-status-card">
+                <label><%= t('site.admin.status') %></label>
+                <%- include('../partials/status-control', {
+                    statusName: 'status',
+                    statusId: 'playerStatus',
+                    statusActive: player ? Boolean(normalizeBool(player.status)) : true,
+                }) %>
+            </div>
+            <div class="apf-group apf-status-card">
+                <label>Frontend Show</label>
+                <%- include('../partials/status-control', {
+                    statusName: 'frontend_show',
+                    statusId: 'playerFrontendShow',
+                    statusActive: player ? Boolean(normalizeBool(player.frontend_show)) : false,
+                }) %>
+            </div>
+        </div>
+
+        <div class="apf-actions">
+            <a href="/admin/players" class="apf-cancel"><i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %></a>
+            <button type="reset" class="apf-reset"><i class="fas fa-undo-alt"></i> <%= t('site.admin.reset') %></button>
+            <button type="submit" class="apf-submit"><i class="fas fa-save"></i> <%= isEdit ? t('site.admin.save') : t('site.admin.save_player') %></button>
+        </div>
+    </form>
+</div>
+
+<script>
+function filterThanas(districtId) {
+    var thanaSelect = document.getElementById('thanaSelect');
+    if (!thanaSelect) return;
+    var current = thanaSelect.value;
+    var valid = false;
+    Array.prototype.forEach.call(thanaSelect.options, function (opt) {
+        var visible = !opt.value || !districtId || opt.getAttribute('data-district') === districtId;
+        opt.hidden = !visible;
+        if (opt.value === current && visible) valid = true;
+    });
+    if (!valid) thanaSelect.value = '';
+}
+
+document.getElementById('districtSelect').addEventListener('change', function () {
+    filterThanas(this.value);
+});
+document.getElementById('photo').addEventListener('change', function (event) {
+    var file = event.target.files[0];
+    var preview = document.getElementById('imagePreview');
+    var fileName = document.getElementById('photoFileName');
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (e) { preview.src = e.target.result; };
+    reader.readAsDataURL(file);
+    fileName.textContent = 'Selected: ' + file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
+});
+
+var roleIconInputs = document.querySelectorAll('input[name="role_icon_id"]');
+var playingRole = document.getElementById('playingRole');
+var bowlingStyle = document.querySelector('[name="bowling_style"]');
+function syncBowlingDefault(role) {
+    if (role === 'Bowler' && (!bowlingStyle.value || bowlingStyle.dataset.autoDefault === 'true')) {
+        bowlingStyle.value = 'Right Arm Medium';
+        bowlingStyle.dataset.autoDefault = 'true';
+    } else if (role !== 'Bowler') {
+        bowlingStyle.dataset.autoDefault = 'false';
+    }
+}
+roleIconInputs.forEach(function (input) {
+    input.addEventListener('change', function () {
+        roleIconInputs.forEach(function (item) {
+            item.closest('.apf-icon-option').classList.toggle('selected', item.checked);
+        });
+        if (playingRole && this.dataset.role) {
+            playingRole.value = this.dataset.role;
+            syncBowlingDefault(this.dataset.role);
+        }
+    });
+});
+playingRole.addEventListener('change', function () {
+    syncBowlingDefault(this.value);
+});
+bowlingStyle.addEventListener('change', function () {
+    this.dataset.autoDefault = 'false';
+});
+if (playingRole.value === 'Bowler' && !bowlingStyle.value) syncBowlingDefault('Bowler');
+
+document.getElementById('playerPhone').addEventListener('input', function () {
+    var digits = this.value.replace(/\D/g, '').slice(0, 11);
+    this.value = digits.length > 7
+        ? digits.slice(0, 4) + ' ' + digits.slice(4, 7) + ' ' + digits.slice(7)
+        : (digits.length > 4 ? digits.slice(0, 4) + ' ' + digits.slice(4) : digits);
+});
+
+document.querySelectorAll('.admin-status-field-input').forEach(function (input) {
+    var label = input.nextElementSibling;
+    var update = function () {
+        label.classList.toggle('is-inactive', !input.checked);
+        label.querySelector('[data-status-label]').textContent = input.checked ? 'Active' : 'Inactive';
+        label.querySelector('[data-status-icon] i').className = 'fas ' + (input.checked ? 'fa-check' : 'fa-xmark');
+        input.setAttribute('aria-checked', input.checked ? 'true' : 'false');
+    };
+    input.addEventListener('change', update);
+    update();
+});
+filterThanas(document.getElementById('districtSelect').value);
+</script>
+
+<%- include('../partials/layout-end') %>

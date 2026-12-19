@@ -1,0 +1,178 @@
+<%- include('../../partials/header', { pageTitle: t('site.search_page.title'), metaRobots: 'noindex, follow' }) %>
+    <div class="container">
+        <div class="page-head">
+            <h1><%= t('site.search_page.title') %></h1>
+            <% if (query !== '') { %>
+                <p><%= t('site.results_for', { q: query }) %></p>
+            <% } else { %>
+                <p><%= t('site.search_page.subtitle') %></p>
+            <% } %>
+        </div>
+
+        <% if (query === '') { %>
+            <div class="card"><p class="muted"><%= t('site.search_page.empty') %></p></div>
+        <% } %>
+
+        <% if (players.length > 0) { %>
+            <section class="section">
+                <div class="section-head"><h2><%= t('site.players') %></h2></div>
+                <div class="player-grid">
+                    <% for (const player of players) {
+                        const pUrl = '/player/profile/' + encodeURIComponent(store.getPlayerSlug(player));
+                    %>
+                        <div class="card player-card">
+                            <div class="player-avatar"><%= store.getPlayerInitials(player) %></div>
+                            <h3><a href="<%= pUrl %>"><%= store.getPlayerDisplayName(player, locale) %></a></h3>
+                            <a href="<%= pUrl %>" class="btn btn-outline" style="margin-top:.5rem;"><%= t('site.view_profile') %></a>
+                        </div>
+                    <% } %>
+                </div>
+            </section>
+        <% } %>
+
+        <% if (teams.length > 0) { %>
+            <section class="section">
+                <div class="section-head"><h2><%= t('site.teams_page.title') %></h2></div>
+                <div class="tcard-grid">
+                    <% for (const team of teams) {
+                        const logoUrl = store.getTeamLogoUrl(team);
+                    %>
+                        <a href="/teams/profile/<%= encodeURIComponent(team.slug) %>" class="tcard">
+                            <div class="tcard-logo-row">
+                                <div class="tcard-logo-ring">
+                                    <% if (logoUrl) { %>
+                                        <img loading="lazy" src="<%= logoUrl %>" alt="<%= team.name %>" class="tcard-logo">
+                                    <% } else { %>
+                                        <div class="tcard-logo-fallback"><%= String(team.name || '').slice(0, 2).toUpperCase() %></div>
+                                    <% } %>
+                                </div>
+                            </div>
+                            <div class="tcard-body">
+                                <h3 class="tcard-name"><%= store.getTeamDisplayName(team, locale) %></h3>
+                                <% if (team.short_name) { %>
+                                    <p class="tcard-short"><%= team.short_name %></p>
+                                <% } %>
+                                <% if (team.location) { %>
+                                    <p class="muted"><%= team.location %></p>
+                                <% } %>
+                            </div>
+                        </a>
+                    <% } %>
+                </div>
+            </section>
+        <% } %>
+
+        <% if (matches.length > 0) { %>
+            <section class="section">
+                <div class="section-head"><h2><%= t('site.matches') %></h2></div>
+                <div class="match-grid">
+                    <% for (const match of matches) {
+                        const oppLogo = store.getOpponentLogoUrl(match);
+                        const oppDisplay = store.getDisplayOpponentName(match, locale);
+                        const oppSlug = slugify(match.opponent_name || oppDisplay);
+                    %>
+                        <div class="match-card" data-href="/scoreboard/<%= encodeURIComponent(store.getScoreboardRouteKey(match)) %>">
+                            <span class="badge badge-matchno"><%= t('site.match') %> <%= match.match_number %></span>
+                            <span class="badge badge-<%= match.status %>"><%= t('site.match_status.' + match.status) %></span>
+                            <div class="match-date-pill"><%= match.match_date ? formatDate(match.match_date, 'd M Y') : '' %></div>
+                            <div class="match-teams">
+                                <div class="match-team">
+                                    <img loading="lazy" class="team-logo" src="<%= store.getRcbLogoUrl() %>" alt="<%= t('site.rcb_team_name') %>">
+                                    <div class="match-score">-</div>
+                                </div>
+                                <span class="vs-badge"><%= t('site.vs') %></span>
+                                <div class="match-team right">
+                                    <div class="match-score">-</div>
+                                    <% if (oppLogo) { %>
+                                        <img loading="lazy" class="team-logo opponent" src="<%= oppLogo %>" alt="<%= oppDisplay %>">
+                                    <% } else { %>
+                                        <span class="team-logo opponent"><%= String(match.opponent_name || oppDisplay || '').slice(0, 2).toUpperCase() %></span>
+                                    <% } %>
+                                </div>
+                            </div>
+                            <div class="match-names">
+                                <a href="/teams/profile/real-challenger-boys"><%= t('site.rcb_team_name') %></a>
+                                <a href="/teams/profile/<%= encodeURIComponent(oppSlug) %>"><%= oppDisplay %></a>
+                            </div>
+                            <div class="match-footer">📍 <%= match.venue || '' %></div>
+                        </div>
+                    <% } %>
+                </div>
+            </section>
+        <% } %>
+
+        <% if (news.length > 0) { %>
+            <section class="section">
+                <div class="section-head"><h2><%= t('site.nav.news') %></h2></div>
+                <div class="news-grid">
+                    <% for (const post of news) { %>
+                        <article class="card news-card">
+                            <p class="news-date">📅 <%= post.published_at ? formatDate(post.published_at, 'd M Y', 'en') : '' %></p>
+                            <h3><%= locale === 'bn' && post.title_bn ? post.title_bn : post.title %></h3>
+                            <a href="/news/detail/<%= encodeURIComponent(post.slug) %>" class="read-more"><%= t('site.read_more') %> &rarr;</a>
+                        </article>
+                    <% } %>
+                </div>
+            </section>
+        <% } %>
+
+        <% if (gallery.length > 0) { %>
+            <section class="section">
+                <div class="section-head"><h2><%= t('site.nav.gallery') %></h2></div>
+                <div class="news-grid">
+                    <% for (const photo of gallery) {
+                        const gTitle = locale === 'bn' && photo.title_bn ? photo.title_bn : (photo.title || 'RCB');
+                        const gDate = photo.date ? formatDate(photo.date, 'd M Y') : '';
+                    %>
+                        <article class="card news-card">
+                            <p class="news-date"><%= photo.type === 'video' ? '🎬' : '🖼️' %> <%= gDate %></p>
+                            <h3>
+                                <a href="<%= photo.type === 'video' ? '/gallery/videos' : '/gallery' %>"><%= gTitle %></a>
+                            </h3>
+                            <span class="muted"><%= photo.type === 'video' ? t('site.gallery.video_gallery') : t('site.gallery.photo_gallery') %></span>
+                        </article>
+                    <% } %>
+                </div>
+            </section>
+        <% } %>
+
+        <% if (sponsors.length > 0) { %>
+            <section class="section">
+                <div class="section-head"><h2><%= t('site.live_search.sponsors') %></h2></div>
+                <div class="sponsor-grid">
+                    <% for (const sponsor of sponsors) {
+                        const sName = locale === 'bn' && sponsor.name_bn ? sponsor.name_bn : sponsor.name;
+                    %>
+                        <a class="card sponsor-card" href="/sponsors">
+                            <% if (sponsor.logo) { %>
+                                <img class="sponsor-logo" src="<%= asset(sponsor.logo) %>" alt="<%= sName %>" loading="lazy">
+                            <% } %>
+                            <span><%= sName %></span>
+                        </a>
+                    <% } %>
+                </div>
+            </section>
+        <% } %>
+
+        <% if (pages && pages.length > 0) { %>
+            <section class="section">
+                <div class="section-head"><h2><%= t('site.live_search.pages') %></h2></div>
+                <div class="news-grid">
+                    <% for (const page of pages) { %>
+                        <article class="card news-card">
+                            <h3><a href="<%= page.url %>"><%= page.title %></a></h3>
+                            <a href="<%= page.url %>" class="read-more"><%= t('site.read_more') %> &rarr;</a>
+                        </article>
+                    <% } %>
+                </div>
+            </section>
+        <% } %>
+
+        <% if (query !== '' && players.length === 0 && teams.length === 0 && matches.length === 0 && news.length === 0 && gallery.length === 0 && sponsors.length === 0 && (!pages || pages.length === 0)) { %>
+            <div class="card">
+                <p class="muted"><%= t('site.no_results_for', { q: query }) %></p>
+                <p class="muted"><%= t('site.search_page.no_results') %></p>
+            </div>
+        <% } %>
+    </div>
+<%- include('../../partials/footer') %>

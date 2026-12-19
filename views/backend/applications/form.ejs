@@ -1,0 +1,262 @@
+<%
+  const phoneDigits = String(application.phone || '').replace(/\D+/g, '').replace(/^88(?=\d{11}$)/, '').slice(0, 11);
+  const phoneDisplay = phoneDigits.length > 7
+    ? `${phoneDigits.slice(0, 4)} ${phoneDigits.slice(4, 7)} ${phoneDigits.slice(7)}`
+    : (phoneDigits.length > 4 ? `${phoneDigits.slice(0, 4)} ${phoneDigits.slice(4)}` : phoneDigits);
+  const sameAsPresent = application.present_village === application.permanent_village
+    && Number(application.present_district_id || 0) === Number(application.permanent_district_id || 0)
+    && Number(application.present_thana_id || 0) === Number(application.permanent_thana_id || 0)
+    && application.present_post_office === application.permanent_post_office;
+  const normalizedRole = application.preferred_role?.toLowerCase().replace(/\s+/g, '-') === 'all-rounder'
+    ? 'All-rounder'
+    : (application.preferred_role?.toLowerCase().replace(/[-\s]+/g, '') === 'wicketkeeper'
+      ? 'Wicketkeeper'
+      : (application.preferred_role?.toLowerCase() === 'bowler' ? 'Bowler' : 'Batsman'));
+%>
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.edit') + ' — ' + application.name, activeRoute: 'admin.applications.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-user-pen apl-title-ico"></i> <%= t('site.admin.edit') %> — <%= application.name %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li><a class="apl-crumb-link" href="/admin/applications"><%= t('site.admin.applications') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.edit') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apf-card">
+    <h3 class="apf-heading"><i class="fas fa-user-check apf-heading-ico"></i> <%= t('site.admin.registration_details') %></h3>
+    <form method="POST" enctype="multipart/form-data" action="/admin/applications/<%= application.id %>" class="apf-form">
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.admin.player_image') %></label>
+                <div class="apf-upload">
+                    <div class="apf-upload-btn-wrap">
+                        <div class="apf-upload-btn"><i class="fas fa-cloud-upload-alt"></i><span><%= t('site.admin.choose_image') %></span></div>
+                        <input type="file" name="photo" id="applicationPhoto" accept="image/*">
+                    </div>
+                    <div class="apf-preview-wrap">
+                        <img id="applicationPhotoPreview" src="<%= application.photo ? normalizeAssetPath(application.photo) : asset('images/user_profile.png') %>" alt="Preview" class="apf-preview">
+                    </div>
+                </div>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.name_en') %> <span class="apf-required">*</span></label>
+                <input type="text" name="name" value="<%= application.name %>" required>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.phone') %> <span class="apf-required">*</span></label>
+                <div class="apf-phone-control">
+                    <span>+88</span>
+                    <input type="tel" name="phone" id="applicationPhone" value="<%= phoneDisplay %>" inputmode="tel" pattern="01[0-9]{2}\s?[0-9]{3}\s?[0-9]{4}" maxlength="16" required>
+                </div>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.email') %></label>
+                <input type="email" name="email" value="<%= application.email || '' %>">
+            </div>
+        </div>
+
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.admin.dob') %> <span class="apf-required">*</span></label>
+                <input type="date" name="dob" value="<%= application.dob ? String(application.dob).slice(0, 10) : '' %>" required>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.playing_role') %> <span class="apf-required">*</span></label>
+                <select name="preferred_role" required>
+                    <% for (const role of ['Batsman', 'Bowler', 'All-rounder', 'Wicketkeeper']) { %>
+                        <option value="<%= role %>" <%= normalizedRole === role ? 'selected' : '' %>><%= role %></option>
+                    <% } %>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.jersey_size') %></label>
+                <select name="jersey_size">
+                    <option value="">--</option>
+                    <% for (const size of ['S/36', 'M/38', 'L/40', 'XL/42', 'XXL/44']) { %>
+                        <option value="<%= size %>" <%= application.jersey_size === size ? 'selected' : '' %>><%= size %></option>
+                    <% } %>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.batting_style') %></label>
+                <select name="batting_style">
+                    <option value="">--</option>
+                    <% for (const opt of ['Right Handed', 'Left Handed']) { %>
+                        <option value="<%= opt %>" <%= application.batting_style === opt ? 'selected' : '' %>><%= opt %></option>
+                    <% } %>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.bowling_style') %></label>
+                <select name="bowling_style" id="applicationBowlingStyle">
+                    <option value="">--</option>
+                    <% for (const opt of ['Right Arm Fast', 'Right Arm Medium', 'Left Arm Fast', 'Left Arm Medium', 'Right Arm Off Break', 'Right Arm Leg Break', 'Left Arm Orthodox Spin', 'Left Arm Wrist Spin']) { %>
+                        <option value="<%= opt %>" <%= application.bowling_style === opt ? 'selected' : '' %>><%= opt %></option>
+                    <% } %>
+                </select>
+            </div>
+        </div>
+
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.admin.present_village') %> <span class="apf-required">*</span></label>
+                <input type="text" name="present_village" value="<%= application.present_village || '' %>" required>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.district') %> <span class="apf-required">*</span></label>
+                <select name="present_district_id" id="presentDistrict" required>
+                    <option value="">-- <%= t('site.admin.select_district') %> --</option>
+                    <% for (const district of districts) { %>
+                        <option value="<%= district.id %>" <%= Number(application.present_district_id || 0) === district.id ? 'selected' : '' %>><%= locale === 'bn' && district.name_bn ? district.name_bn : district.name %></option>
+                    <% } %>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.thana') %> <span class="apf-required">*</span></label>
+                <select name="present_thana_id" id="presentThana" required>
+                    <option value="">-- <%= t('site.admin.select_thana') %> --</option>
+                    <% for (const thana of thanas) { %>
+                        <option value="<%= thana.id %>" data-district="<%= thana.parent_id %>" <%= Number(application.present_thana_id || 0) === thana.id ? 'selected' : '' %>><%= locale === 'bn' && thana.name_bn ? thana.name_bn : thana.name %></option>
+                    <% } %>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.post_office') %> <span class="apf-required">*</span></label>
+                <input type="text" name="present_post_office" value="<%= application.present_post_office || '' %>" required>
+            </div>
+        </div>
+
+        <div class="apf-row">
+            <div class="apf-group">
+                <label class="apf-check-label"><input type="checkbox" name="same_as_present" id="sameAsPresent" value="1" <%= sameAsPresent ? 'checked' : '' %>> <%= t('site.be_a_player_page.same_as_present') %></label>
+            </div>
+        </div>
+
+        <div class="apf-row" id="permanentAddressFields">
+            <div class="apf-group">
+                <label><%= t('site.admin.permanent_village') %> <span class="apf-required">*</span></label>
+                <input type="text" name="permanent_village" value="<%= application.permanent_village || '' %>" required>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.district') %> <span class="apf-required">*</span></label>
+                <select name="permanent_district_id" id="permanentDistrict" required>
+                    <option value="">-- <%= t('site.admin.select_district') %> --</option>
+                    <% for (const district of districts) { %>
+                        <option value="<%= district.id %>" <%= Number(application.permanent_district_id || 0) === district.id ? 'selected' : '' %>><%= locale === 'bn' && district.name_bn ? district.name_bn : district.name %></option>
+                    <% } %>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.thana') %> <span class="apf-required">*</span></label>
+                <select name="permanent_thana_id" id="permanentThana" required>
+                    <option value="">-- <%= t('site.admin.select_thana') %> --</option>
+                    <% for (const thana of thanas) { %>
+                        <option value="<%= thana.id %>" data-district="<%= thana.parent_id %>" <%= Number(application.permanent_thana_id || 0) === thana.id ? 'selected' : '' %>><%= locale === 'bn' && thana.name_bn ? thana.name_bn : thana.name %></option>
+                    <% } %>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.post_office') %> <span class="apf-required">*</span></label>
+                <input type="text" name="permanent_post_office" value="<%= application.permanent_post_office || '' %>" required>
+            </div>
+        </div>
+
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.admin.nationality') %> <span class="apf-required">*</span></label>
+                <input type="text" name="nationality" value="<%= application.nationality || 'Bangladeshi' %>" required>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.religion') %> <span class="apf-required">*</span></label>
+                <select name="religion" required>
+                    <% for (const opt of ['Islam', 'Hinduism', 'Christianity', 'Buddhism', 'Other']) { %>
+                        <option value="<%= opt %>" <%= application.religion === opt ? 'selected' : '' %>><%= opt %></option>
+                    <% } %>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.blood_group') %> <span class="apf-required">*</span></label>
+                <select name="blood_group" required>
+                    <option value="">-- <%= t('site.admin.select_blood_group') %> --</option>
+                    <% for (const opt of ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-']) { %>
+                        <option value="<%= opt %>" <%= application.blood_group === opt ? 'selected' : '' %>><%= opt %></option>
+                    <% } %>
+                </select>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.be_a_player_page.height') %> <span class="apf-required">*</span></label>
+                <input type="text" name="height" value="<%= application.height || '' %>" required>
+            </div>
+        </div>
+
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.be_a_player_page.facebook_id') %></label>
+                <input type="text" name="facebook_id" value="<%= application.facebook_id || '' %>">
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.message') %></label>
+                <textarea name="message"><%= application.message || '' %></textarea>
+            </div>
+        </div>
+
+        <div class="apf-actions">
+            <a href="/admin/applications" class="apf-cancel"><i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %></a>
+            <button type="submit" class="apf-submit"><i class="fas fa-save"></i> <%= t('site.admin.save') %></button>
+        </div>
+    </form>
+</div>
+
+<script>
+function filterApplicationThanas(districtId, selectId) {
+    var select = document.getElementById(selectId);
+    var current = select.value;
+    var valid = false;
+    Array.prototype.forEach.call(select.options, function (opt) {
+        var visible = !opt.value || !districtId || opt.getAttribute('data-district') === districtId;
+        opt.hidden = !visible;
+        if (opt.value === current && visible) valid = true;
+    });
+    if (!valid) select.value = '';
+}
+
+function syncPermanentAddress() {
+    var checked = document.getElementById('sameAsPresent').checked;
+    var fields = document.getElementById('permanentAddressFields');
+    fields.hidden = checked;
+    fields.querySelectorAll('input, select').forEach(function (field) { field.required = !checked; });
+}
+
+document.getElementById('presentDistrict').addEventListener('change', function () {
+    filterApplicationThanas(this.value, 'presentThana');
+});
+document.getElementById('permanentDistrict').addEventListener('change', function () {
+    filterApplicationThanas(this.value, 'permanentThana');
+});
+document.getElementById('sameAsPresent').addEventListener('change', syncPermanentAddress);
+document.querySelector('[name="preferred_role"]').addEventListener('change', function () {
+    if (this.value === 'Bowler') document.getElementById('applicationBowlingStyle').value = 'Right Arm Medium';
+});
+document.getElementById('applicationPhone').addEventListener('input', function () {
+    var digits = this.value.replace(/\D/g, '').slice(0, 11);
+    this.value = digits.length > 7
+        ? digits.slice(0, 4) + ' ' + digits.slice(4, 7) + ' ' + digits.slice(7)
+        : (digits.length > 4 ? digits.slice(0, 4) + ' ' + digits.slice(4) : digits);
+});
+document.getElementById('applicationPhoto').addEventListener('change', function (event) {
+    var file = event.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (e) { document.getElementById('applicationPhotoPreview').src = e.target.result; };
+    reader.readAsDataURL(file);
+});
+filterApplicationThanas(document.getElementById('presentDistrict').value, 'presentThana');
+filterApplicationThanas(document.getElementById('permanentDistrict').value, 'permanentThana');
+syncPermanentAddress();
+</script>
+
+<%- include('../partials/layout-end') %>

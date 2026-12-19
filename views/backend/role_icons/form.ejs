@@ -1,0 +1,45 @@
+<%
+  const isEdit = Boolean(icon && icon.id);
+%>
+<%- include('../partials/layout-start', { pageTitle: isEdit ? t('site.admin.edit') : t('site.admin.add_role_icon'), activeRoute: 'admin.role_icons.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-icons apl-title-ico"></i> <%= isEdit ? t('site.admin.edit') : t('site.admin.add_role_icon') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li><a class="apl-crumb-link" href="/admin/role-icons"><%= t('site.admin.role_icon') %> /</a></li>
+            <li class="apl-crumb-current"><%= isEdit ? t('site.admin.edit') : t('site.admin.add') %></li>
+        </ol>
+    </nav>
+</div>
+
+<form method="POST" class="apf-card" action="<%= isEdit ? ('/admin/role-icons/' + icon.id) : '/admin/role-icons' %>">
+    <h3 class="apf-heading"><i class="fas fa-info-circle apf-heading-ico"></i> <%= t('site.admin.role_icon_information') %></h3>
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.name') %> <span class="apf-required">*</span></label>
+            <input type="text" name="name" value="<%= icon ? icon.name : '' %>" required placeholder="<%= t('site.admin.name') %>">
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.name_bn') %></label>
+            <input type="text" name="name_bn" value="<%= icon ? (icon.name_bn || '') : '' %>" placeholder="<%= t('site.admin.name_bn') %>">
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.icon_class') %> <span class="apf-required">*</span></label>
+            <input type="text" name="icon" value="<%= icon ? icon.icon : 'fas fa-trophy' %>" required>
+        </div>
+    </div>
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.sort_order') %></label>
+            <input type="number" name="sort_order" value="<%= icon ? (icon.sort_order ?? 0) : 0 %>">
+        </div>
+    </div>
+    <div class="apf-actions">
+        <a href="/admin/role-icons" class="apf-cancel"><i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %></a>
+        <button type="submit" class="apf-submit"><i class="fas fa-save"></i> <%= t('site.admin.save') %></button>
+    </div>
+</form>
+
+<%- include('../partials/layout-end') %>

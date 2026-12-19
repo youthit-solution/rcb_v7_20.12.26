@@ -1,0 +1,121 @@
+<%
+  const hasWho = String(whoHtml || '').replace(/<[^>]*>/g, '').trim() !== '';
+  const hasBelieve = Boolean(believeText && String(believeText).trim() !== '');
+  const hasMission = Boolean(missionText && String(missionText).trim() !== '');
+  const hasVision = Boolean(visionText && String(visionText).trim() !== '');
+  const hasHome = Boolean(homeText && String(homeText).trim() !== '');
+%>
+<%- include('../../partials/header', {
+  pageTitle: t('site.about.title'),
+  ogImage: aboutImage ? asset(aboutImage) : undefined,
+}) %>
+    <div class="container">
+        <div class="page-head">
+            <h1><%= t('site.about.title') %></h1>
+            <p><%= t('site.about.subtitle') %></p>
+        </div>
+
+        <section class="section">
+            <div class="card about-card about-hero">
+                <div class="about-hero-copy">
+                    <% if (hasWho) { %>
+                        <h2><%= t('site.about.who_we_are') %></h2>
+                    <% } %>
+                    <div class="about-hero-body" id="aboutBody">
+                        <div class="about-rich"><%- whoHtml %></div>
+                        <% if (hasBelieve) { %>
+                            <p><%= believeText %></p>
+                        <% } %>
+                    </div>
+                    <% if (hasWho || hasBelieve) { %>
+                        <button type="button" class="about-more-btn" id="aboutMoreBtn"
+                                data-more="<%= t('site.about.see_more') %>" data-less="<%= t('site.about.see_less') %>"
+                                aria-expanded="false" aria-controls="aboutBody">
+                            <span><%= t('site.about.see_more') %></span>
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+                    <% } %>
+                </div>
+                <figure class="about-hero-media">
+                    <img src="<%= asset(aboutImage) %>" alt="<%= t('site.about.about_image_alt') %>" fetchpriority="high" loading="eager">
+                    <figcaption class="about-hero-badge"><%= t('site.about.since') %> <%= since %></figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="stats-grid">
+                <div class="card stat-card">
+                    <span class="stat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                    </span>
+                    <span class="stat-number"><%= matchesPlayed %></span>
+                    <span class="stat-label"><%= t('site.records.matches_played') %></span>
+                </div>
+                <div class="card stat-card">
+                    <span class="stat-icon gold">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v4a5 5 0 0 1-10 0V4z"/><path d="M7 5H4v1.5A3.5 3.5 0 0 0 7.5 10M17 5h3v1.5A3.5 3.5 0 0 1 16.5 10"/></svg>
+                    </span>
+                    <span class="stat-number"><%= wins %></span>
+                    <span class="stat-label"><%= t('site.about.victories') %></span>
+                </div>
+                <div class="card stat-card">
+                    <span class="stat-icon green">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </span>
+                    <span class="stat-number"><%= playerCount %></span>
+                    <span class="stat-label"><%= t('site.about.squad_players') %></span>
+                </div>
+                <div class="card stat-card">
+                    <span class="stat-icon violet">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V3"/><path d="M4 3h13l-2.5 4L17 11H4"/></svg>
+                    </span>
+                    <span class="stat-number"><%= since %></span>
+                    <span class="stat-label"><%= t('site.about.since') %></span>
+                </div>
+            </div>
+        </section>
+
+        <% if (hasMission || hasVision) { %>
+        <section class="section">
+            <div class="about-columns">
+                <% if (hasMission) { %>
+                    <div class="card">
+                        <h2><%= t('site.about.mission') %></h2>
+                        <p><%= missionText %></p>
+                    </div>
+                <% } %>
+                <% if (hasVision) { %>
+                    <div class="card">
+                        <h2><%= t('site.about.vision') %></h2>
+                        <p><%= visionText %></p>
+                    </div>
+                <% } %>
+            </div>
+        </section>
+        <% } %>
+
+        <% if (hasHome) { %>
+            <section class="section">
+                <div class="card about-card">
+                    <h2><%= t('site.about.home_ground') %></h2>
+                    <p><%= homeText %></p>
+                    <p><%= t('site.about.join_before') %> <a href="/be-a-player" class="text-link"><%= t('site.be_a_player') %></a> <%= t('site.about.join_after') %></p>
+                </div>
+            </section>
+        <% } %>
+
+        <% if (customSections && customSections.length > 0) { %>
+            <section class="section">
+                <div class="about-columns">
+                    <% for (const section of customSections) { %>
+                        <article class="card about-card">
+                            <h2><%= section.title %></h2>
+                            <p><%- nl2br(section.body) %></p>
+                        </article>
+                    <% } %>
+                </div>
+            </section>
+        <% } %>
+    </div>
+<%- include('../../partials/footer') %>

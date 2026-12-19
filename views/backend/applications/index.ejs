@@ -1,0 +1,233 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.applications'), activeRoute: 'admin.applications.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-user-plus apl-title-ico"></i> <%= t('site.admin.applications') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.applications') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/applications" class="apl-tab active"><i class="fas fa-list"></i> <%= t('site.admin.manage_registrations') %></a>
+        <a href="/be-a-player" target="_blank" class="apl-tab"><i class="fas fa-external-link-alt"></i> <%= t('site.admin.registration_form') %></a>
+    </div>
+    <div class="apl-tabs-actions">
+        <a href="/admin/applications/export" class="apl-exportbtn"><i class="fas fa-download"></i> <%= t('site.admin.export_excel') %></a>
+    </div>
+</div>
+
+<div class="apl-card apl-registrations">
+    <div class="apl-filter-row">
+        <div class="apl-filters">
+            <label for="regLimit" class="apl-label"><%= t('site.admin.show') %></label>
+            <select id="regLimit" class="apl-entries-select">
+                <% for (const opt of [10, 25, 50, 100]) { %>
+                    <option value="<%= opt %>" <%= Number(filterLimit) === opt ? 'selected' : '' %>><%= opt %></option>
+                <% } %>
+            </select>
+            <span class="apl-label"><%= t('site.admin.entries') %></span>
+        </div>
+        <div class="apl-search-wrap">
+            <i class="fas fa-search"></i>
+            <input type="search" id="regSearch" class="apl-search-input" placeholder="<%= t('site.admin.search_name_phone_email') %>" value="<%= filterSearch %>">
+        </div>
+    </div>
+
+    <div class="apl-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th><%= t('site.admin.name_en') %></th>
+                    <th><%= t('site.admin.phone') %></th>
+                    <th><%= t('site.admin.email') %></th>
+                    <th><%= t('site.admin.playing_role') %></th>
+                    <th><%= t('site.admin.date') %></th>
+                    <th><%= t('site.admin.action') %></th>
+                </tr>
+            </thead>
+            <tbody id="regTableBody">
+                <% if (applications.items.length) { %>
+                    <% applications.items.forEach((app, idx) => {
+                       const modalPayload = {
+                         id: app.id,
+                         added_player_id: app.addedPlayerId || null,
+                         name: app.name || '—',
+                         phone: app.phone || '—',
+                         email: app.email || '—',
+                         dob: app.dob ? formatDate(app.dob, 'd M Y', 'en') : '—',
+                         preferred_role: app.preferred_role || '—',
+                         blood_group: app.blood_group || '—',
+                         present_address: app.presentAddress || '—',
+                         permanent_address: app.permanentAddress || '—',
+                         message: app.message || '',
+                         photo_url: app.photoUrl || '',
+                         registered_on: app.created_at ? formatDate(app.created_at, 'd M Y, h:i A', 'en') : '—',
+                       };
+                    %>
+                        <tr>
+                            <td data-label="#"><%= applications.firstItem + idx %></td>
+                            <td data-label="<%= t('site.admin.name_en') %>">
+                                <div class="apl-pname-wrap">
+                                    <% if (app.photoUrl) { %>
+                                        <img src="<%= app.photoUrl %>" class="apl-avatar" alt="<%= app.name %>">
+                                    <% } else { %>
+                                        <div class="apl-avatar-placeholder"><i class="fas fa-user"></i></div>
+                                    <% } %>
+                                    <div class="apl-pname"><%= app.name %></div>
+                                </div>
+                            </td>
+                            <td class="apl-muted" data-label="<%= t('site.admin.phone') %>"><%= app.phone %></td>
+                            <td class="apl-muted" data-label="<%= t('site.admin.email') %>"><%= app.email || '—' %></td>
+                            <td data-label="<%= t('site.admin.playing_role') %>"><span class="apl-role-badge"><%= app.preferred_role || '—' %></span></td>
+                            <td class="apl-muted" data-label="<%= t('site.admin.date') %>"><%= app.created_at ? formatDate(app.created_at, 'd M Y', 'en') : '—' %></td>
+                            <td data-label="<%= t('site.admin.action') %>">
+                                <div class="apl-acts">
+                                    <button type="button" class="apl-act reg-view-btn" title="<%= t('site.admin.view') %>" data-app="<%= JSON.stringify(modalPayload) %>">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <a href="/admin/applications/<%= app.id %>/edit" class="apl-act apl-act-edit" title="<%= t('site.admin.edit') %>">
+                                        <i class="fas fa-pen-to-square"></i>
+                                    </a>
+                                    <% if (app.addedPlayerId) { %>
+                                        <a href="/admin/players/<%= app.addedPlayerId %>/edit" class="apl-act apl-act-added" title="<%= t('site.admin.added_to_players') %>">
+                                            <i class="fas fa-user-check"></i>
+                                        </a>
+                                        <form method="POST" action="/admin/applications/<%= app.id %>/remove-from-players" class="apl-act-form" data-confirm="<%= t('site.admin.remove_from_players_confirm') %>">
+                                            <button type="submit" class="apl-act apl-act-return" title="<%= t('site.admin.return_to_registrations') %>">
+                                                <i class="fas fa-rotate-left"></i>
+                                            </button>
+                                        </form>
+                                    <% } else { %>
+                                        <form method="POST" action="/admin/applications/<%= app.id %>/add-to-players" class="apl-act-form">
+                                            <button type="submit" class="apl-act apl-act-addplayer" title="<%= t('site.admin.add_to_players') %>">
+                                                <i class="fas fa-user-plus"></i>
+                                            </button>
+                                        </form>
+                                    <% } %>
+                                    <form method="POST" action="/admin/applications/<%= app.id %>/delete" class="apl-act-form" data-confirm="<%= t('site.admin.delete_confirm') %>">
+                                        <button type="submit" class="apl-act apl-act-delete" title="<%= t('site.admin.delete') %>">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr><td colspan="7" class="apl-empty"><i class="fas fa-user-plus"></i><p><%= t('site.admin.no_registrations') %></p></td></tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+    <div class="apl-foot">
+        <div id="regPaginationNav"><%- include('../partials/pagination', { paginator: applications }) %></div>
+    </div>
+</div>
+
+<!-- Registration Detail Modal -->
+<div class="reg-modal" id="regModal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="reg-modal-backdrop" id="regModalBackdrop"></div>
+    <div class="reg-modal-dialog">
+        <div class="reg-modal-head">
+            <h3><i class="fas fa-user-check"></i> <%= t('site.admin.registration_details') %></h3>
+            <button type="button" class="reg-modal-x" id="regModalClose" aria-label="<%= t('site.admin.close') %>">&times;</button>
+        </div>
+        <div class="reg-modal-body" id="regModalBody"></div>
+    </div>
+</div>
+
+<script>
+(function () {
+    if (typeof adminLiveTable === 'function') {
+        adminLiveTable({
+            search: 'regSearch',
+            triggers: ['regLimit'],
+            queryParams: [['search', 'regSearch']],
+            limit: 'regLimit',
+            pairs: [
+                ['#regTableBody', '#regTableBody'],
+                ['#regPaginationNav', '#regPaginationNav']
+            ]
+        });
+    }
+
+    var modal = document.getElementById('regModal');
+    var modalBody = document.getElementById('regModalBody');
+    var lbl = {
+        phone: <%- JSON.stringify(t('site.admin.phone')) %>,
+        email: <%- JSON.stringify(t('site.admin.email')) %>,
+        dob: <%- JSON.stringify(t('site.admin.dob')) %>,
+        role: <%- JSON.stringify(t('site.admin.playing_role')) %>,
+        blood: <%- JSON.stringify(t('site.admin.blood_group')) %>,
+        registered: <%- JSON.stringify(t('site.admin.registered_on')) %>,
+        present: 'Present Address',
+        permanent: 'Permanent Address',
+        message: <%- JSON.stringify(t('site.admin.message')) %>,
+        addToPlayers: <%- JSON.stringify(t('site.admin.add_to_players')) %>,
+        addedToPlayers: <%- JSON.stringify(t('site.admin.added_to_players')) %>,
+        returnToRegistrations: <%- JSON.stringify(t('site.admin.return_to_registrations')) %>
+    };
+
+    function esc(v) {
+        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function openRegModal(app) {
+        var photoHtml = app.photo_url
+            ? '<img src="' + esc(app.photo_url) + '" alt="' + esc(app.name) + '">'
+            : '<i class="fas fa-user"></i>';
+        var msgHtml = app.message
+            ? '<div class="reg-detail-message"><span>' + esc(lbl.message) + '</span><p>' + esc(app.message) + '</p></div>'
+            : '';
+        var actionHtml = app.added_player_id
+            ? '<div class="reg-detail-actions"><a href="/admin/players/' + esc(app.added_player_id) + '/edit" class="apl-addbtn reg-added-btn"><i class="fas fa-user-check"></i> ' + esc(lbl.addedToPlayers) + '</a><form method="POST" action="/admin/applications/' + esc(app.id) + '/remove-from-players" data-confirm="' + esc(<%- JSON.stringify(t('site.admin.remove_from_players_confirm')) %>) + '"><button type="submit" class="apl-addbtn reg-return-btn"><i class="fas fa-rotate-left"></i> ' + esc(lbl.returnToRegistrations) + '</button></form></div>'
+            : (app.id ? '<form method="POST" action="/admin/applications/' + esc(app.id) + '/add-to-players" class="reg-detail-actions"><button type="submit" class="apl-addbtn"><i class="fas fa-user-plus"></i> ' + esc(lbl.addToPlayers) + '</button></form>' : '');
+        modalBody.innerHTML =
+            '<div class="reg-detail-head">' +
+                '<div class="reg-detail-photo">' + photoHtml + '</div>' +
+                '<div>' +
+                    '<h4>' + esc(app.name) + '</h4>' +
+                    '<p>' + esc(app.preferred_role) + ' &bull; ' + esc(lbl.registered) + ': ' + esc(app.registered_on) + '</p>' +
+                '</div>' +
+            '</div>' +
+            '<div class="reg-detail-grid">' +
+                '<div class="reg-detail-item"><span>' + esc(lbl.phone) + '</span><strong>' + esc(app.phone) + '</strong></div>' +
+                '<div class="reg-detail-item"><span>' + esc(lbl.email) + '</span><strong>' + esc(app.email) + '</strong></div>' +
+                '<div class="reg-detail-item"><span>' + esc(lbl.dob) + '</span><strong>' + esc(app.dob) + '</strong></div>' +
+                '<div class="reg-detail-item"><span>' + esc(lbl.blood) + '</span><strong>' + esc(app.blood_group) + '</strong></div>' +
+                '<div class="reg-detail-item"><span>' + esc(lbl.present) + '</span><strong>' + esc(app.present_address) + '</strong></div>' +
+                '<div class="reg-detail-item"><span>' + esc(lbl.permanent) + '</span><strong>' + esc(app.permanent_address) + '</strong></div>' +
+            '</div>' +
+            msgHtml +
+            actionHtml;
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeRegModal() {
+        modal.classList.remove('open');
+        modal.setAttribute('aria-hidden', 'true');
+    }
+
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.reg-view-btn');
+        if (btn) {
+            try {
+                openRegModal(JSON.parse(btn.getAttribute('data-app') || '{}'));
+            } catch (err) {}
+        }
+    });
+    document.getElementById('regModalClose').addEventListener('click', closeRegModal);
+    document.getElementById('regModalBackdrop').addEventListener('click', closeRegModal);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modal.classList.contains('open')) closeRegModal();
+    });
+})();
+</script>
+
+<%- include('../partials/layout-end') %>

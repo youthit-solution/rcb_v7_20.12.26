@@ -1,0 +1,160 @@
+<%
+  const isEdit = Boolean(post && post.id);
+  const pageTitleText = isEdit ? (t('site.admin.edit') + ' — ' + post.title) : t('site.admin.add_news');
+  const existingDetails = isEdit ? store.getNewsDetails(post) : [];
+  const currentImg = isEdit && post.image ? asset(post.image) : '';
+%>
+<%- include('../partials/layout-start', { pageTitle: pageTitleText, activeRoute: isEdit ? 'admin.news.edit' : 'admin.news.create' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-newspaper apl-title-ico"></i> <%= isEdit ? t('site.admin.edit') : t('site.admin.add_news') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li><a class="apl-crumb-link" href="/admin/news"><%= t('site.admin.news') %> /</a></li>
+            <li class="apl-crumb-current"><%= isEdit ? t('site.admin.edit') : t('site.admin.add') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/news" class="apl-tab <%= isEdit ? 'active' : '' %>"><i class="fas fa-list"></i> <%= t('site.admin.manage_news') %></a>
+        <a href="/admin/news/create" class="apl-tab <%= isEdit ? '' : 'active' %>"><i class="fas fa-plus-circle"></i> <%= t('site.admin.add_news') %></a>
+    </div>
+    <a href="/admin/news/create" class="apl-addbtn"><i class="fas fa-plus-circle"></i> <%= t('site.admin.add_news') %></a>
+</div>
+
+<form method="POST" class="apf-form" action="<%= isEdit ? ('/admin/news/' + post.id) : '/admin/news' %>" enctype="multipart/form-data">
+    <div class="apf-card">
+        <h3 class="apf-heading"><i class="fas fa-info-circle apf-heading-ico"></i> <%= t('site.admin.news_information') %></h3>
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.admin.title') %> <span class="apf-required">*</span></label>
+                <input type="text" name="title" value="<%= post ? post.title : '' %>" placeholder="<%= t('site.admin.title') %>" required>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.title_bn') %></label>
+                <input type="text" name="title_bn" value="<%= post ? (post.title_bn || '') : '' %>" placeholder="<%= t('site.admin.title_bn') %>">
+            </div>
+        </div>
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.admin.published_at') %> <span class="apf-required">*</span></label>
+                <input type="date" name="published_at" value="<%= post && post.published_at ? String(post.published_at).slice(0, 10) : todayDate %>" required>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.image') %></label>
+                <div class="apf-upload">
+                    <div class="apf-upload-btn-wrap">
+                        <div class="apf-upload-btn"><i class="fas fa-cloud-upload-alt"></i> <span><%= t('site.admin.choose_image') %></span></div>
+                        <input type="file" name="image" id="newsImageInput" accept="image/*">
+                    </div>
+                    <div class="apf-preview-wrap">
+                        <% if (currentImg) { %>
+                            <img src="<%= currentImg %>" alt="<%= post.title %>" class="apf-preview apf-preview-wide" id="newsImagePreview">
+                        <% } else { %>
+                            <div class="apf-preview-empty" id="newsImagePlaceholder"><i class="fas fa-image"></i></div>
+                            <img src="" alt="" class="apf-preview apf-preview-wide" id="newsImagePreview" style="display:none;">
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.admin.excerpt') %></label>
+                <textarea name="excerpt" rows="3"><%= post ? (post.excerpt || '') : '' %></textarea>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.excerpt_bn') %></label>
+                <textarea name="excerpt_bn" rows="3"><%= post ? (post.excerpt_bn || '') : '' %></textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="apf-card apf-card-spaced">
+        <h3 class="apf-heading"><i class="fas fa-list-ul apf-heading-ico"></i> <%= t('site.admin.key_information') %></h3>
+        <p class="apf-hint" style="margin-bottom:14px;"><%= t('site.admin.key_information_hint') %></p>
+        <div class="nw-detail-rows" id="nwDetailRows">
+            <% existingDetails.forEach((row) => { %>
+                <div class="nw-detail-row">
+                    <input type="text" name="detail_labels[]" value="<%= row.label %>" placeholder="<%= t('site.admin.label') %>" class="apf-group-input" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;">
+                    <span class="nw-detail-colon">:</span>
+                    <input type="text" name="detail_values[]" value="<%= row.value %>" placeholder="<%= t('site.admin.value') %>" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;">
+                    <button type="button" class="nw-detail-remove" title="<%= t('site.admin.remove') %>">&times;</button>
+                </div>
+            <% }) %>
+        </div>
+        <button type="button" class="nw-detail-add" id="nwDetailAddBtn">
+            <i class="fas fa-plus"></i> <%= t('site.admin.add_row') %>
+        </button>
+    </div>
+
+    <div class="apf-card apf-card-spaced">
+        <h3 class="apf-heading"><i class="fas fa-align-left apf-heading-ico"></i> <%= t('site.admin.content') %></h3>
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.admin.content') %> (English)</label>
+                <textarea name="content" rows="12" class="apf-textarea-lg"><%= post ? (post.content || '') : '' %></textarea>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.admin.content_bn') %></label>
+                <textarea name="content_bn" rows="12" class="apf-textarea-lg"><%= post ? (post.content_bn || '') : '' %></textarea>
+            </div>
+        </div>
+        <div class="apf-actions">
+            <a href="/admin/news" class="apf-cancel"><i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %></a>
+            <button type="reset" class="apf-reset"><i class="fas fa-undo-alt"></i> <%= t('site.admin.reset') %></button>
+            <button type="submit" class="apf-submit"><i class="fas fa-save"></i> <%= t('site.admin.save') %></button>
+        </div>
+    </div>
+</form>
+
+<script>
+(function () {
+    var imgInp = document.getElementById('newsImageInput');
+    var imgPrev = document.getElementById('newsImagePreview');
+    var imgEmpty = document.getElementById('newsImagePlaceholder');
+    if (imgInp && imgPrev) {
+        imgInp.addEventListener('change', function () {
+            var file = imgInp.files && imgInp.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+                imgPrev.src = ev.target.result;
+                imgPrev.style.display = '';
+                if (imgEmpty) imgEmpty.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    var rowsWrap = document.getElementById('nwDetailRows');
+    var addBtn = document.getElementById('nwDetailAddBtn');
+    var lblPh = <%- JSON.stringify(t('site.admin.label')) %>;
+    var valPh = <%- JSON.stringify(t('site.admin.value')) %>;
+    var rmTitle = <%- JSON.stringify(t('site.admin.remove')) %>;
+
+    if (addBtn && rowsWrap) {
+        addBtn.addEventListener('click', function () {
+            var div = document.createElement('div');
+            div.className = 'nw-detail-row';
+            div.innerHTML =
+                '<input type="text" name="detail_labels[]" value="" placeholder="' + lblPh + '" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;">' +
+                '<span class="nw-detail-colon">:</span>' +
+                '<input type="text" name="detail_values[]" value="" placeholder="' + valPh + '" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;">' +
+                '<button type="button" class="nw-detail-remove" title="' + rmTitle + '">&times;</button>';
+            rowsWrap.appendChild(div);
+        });
+        rowsWrap.addEventListener('click', function (e) {
+            var btn = e.target.closest('.nw-detail-remove');
+            if (btn && btn.closest('.nw-detail-row')) {
+                btn.closest('.nw-detail-row').remove();
+            }
+        });
+    }
+})();
+</script>
+
+<%- include('../partials/layout-end') %>

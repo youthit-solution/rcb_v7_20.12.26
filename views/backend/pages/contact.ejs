@@ -1,0 +1,56 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.contact_page'), activeRoute: 'admin.pages.contact.edit' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-envelope apl-title-ico"></i> <%= t('site.admin.contact_page') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.contact_page') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/pages/contact" class="apl-tab active"><i class="fas fa-pen-to-square"></i> <%= t('site.admin.edit') %></a>
+    </div>
+    <div class="apl-tabs-actions">
+        <a href="/contact" target="_blank" class="apl-exportbtn"><i class="fas fa-arrow-up-right-from-square"></i> <%= t('site.admin.view_page') %></a>
+    </div>
+</div>
+
+<form method="POST" action="/admin/pages/contact">
+    <div class="apf-card">
+        <h3 class="apf-heading"><i class="fas fa-location-dot apf-heading-ico"></i> <%= t('site.contact.location') %></h3>
+        <div class="apf-row">
+            <div class="apf-group">
+                <label><%= t('site.contact.location') %> (EN)</label>
+                <textarea name="contact_location" rows="2"><%= location %></textarea>
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.contact.location') %> (BN)</label>
+                <textarea name="contact_location_bn" rows="2"><%= locationBn %></textarea>
+            </div>
+        </div>
+        <div class="apf-row apf-row-3">
+            <div class="apf-group">
+                <label><%= t('site.contact.phone') %></label>
+                <input type="text" name="contact_phone" value="<%= phone %>">
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.contact.email') %></label>
+                <input type="email" name="contact_email" value="<%= email %>">
+            </div>
+            <div class="apf-group">
+                <label><%= t('site.contact.whatsapp') %></label>
+                <input type="url" name="contact_whatsapp" value="<%= whatsapp %>">
+            </div>
+        </div>
+        <div class="apf-actions">
+            <a href="/admin" class="apf-cancel"><i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %></a>
+            <button type="submit" class="apf-submit"><i class="fas fa-save"></i> <%= t('site.admin.save') %></button>
+        </div>
+    </div>
+</form>
+
+<%- include('../partials/layout-end') %>

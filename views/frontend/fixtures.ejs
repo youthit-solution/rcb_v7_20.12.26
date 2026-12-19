@@ -1,0 +1,81 @@
+<%- include('../partials/header', { pageTitle: t('site.nav.fixtures') }) %>
+<%
+  const ucfirst = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+%>
+    <div class="container players-page">
+        <div class="players-head">
+            <div>
+                <h1 class="players-title"><%= t('site.matches') %></h1>
+                <p class="muted" style="font-size: 0.9rem; margin-top: 4px;"><%= t('site.fixtures_subtitle') %></p>
+            </div>
+
+            <div class="player-filters">
+                <a href="/fixtures" class="filter-btn <%= status === 'all' ? 'active' : '' %>"><%= t('site.all') %></a>
+                <% if (hasLiveMatches) { %>
+                    <a href="/fixtures?status=live" class="filter-btn <%= status === 'live' ? 'active' : '' %>"><%= t('site.live_score.live') %></a>
+                <% } %>
+                <a href="/fixtures?status=completed" class="filter-btn <%= status === 'completed' ? 'active' : '' %>"><%= ucfirst(t('site.completed')) %></a>
+                <a href="/fixtures?status=upcoming" class="filter-btn <%= status === 'upcoming' ? 'active' : '' %>"><%= ucfirst(t('site.upcoming')) %></a>
+                <% if (status && status !== 'all') { %>
+                    <a href="/fixtures" class="filter-btn clear-btn">&#10005; <%= t('site.clear') %></a>
+                <% } %>
+            </div>
+        </div>
+
+        <div class="match-grid">
+            <% if (matches.items.length > 0) { %>
+                <% for (const match of matches.items) { %>
+                    <% if (match.status === 'live') { %>
+                        <%- include('./partials/live-match-card', { match }) %>
+                    <% } else {
+                        const routeKey = store.getScoreboardRouteKey(match);
+                        const oppName = store.getDisplayOpponentName(match, locale);
+                        const oppLogo = store.getOpponentLogoUrl(match);
+                        const liveSess = store.liveSessionByMatch.get(match.id);
+                        const resultText = store.getDisplayResultText(match, locale);
+                    %>
+                        <div class="match-card" data-href="/scoreboard/<%= encodeURIComponent(routeKey) %>">
+                            <span class="badge badge-matchno"><%= t('site.match') %> <%= match.match_number %></span>
+                            <span class="badge badge-<%= match.status %>"><%= t('site.match_status.' + match.status) %></span>
+                            <div class="match-date-pill"><%= formatDate(match.match_date, 'd M Y') %></div>
+                            <div class="match-teams">
+                                <div class="match-team">
+                                    <img loading="lazy" class="team-logo" src="<%= store.getRcbLogoUrl() %>" alt="<%= t('site.rcb_team_name') %>">
+                                    <div class="match-score"><%= match.status === 'upcoming' ? '' : (match.rcb_score || '-') %> <small><%= match.status === 'upcoming' ? '' : '(' + (match.rcb_overs || '-') + ')' %></small></div>
+                                </div>
+                                <span class="vs-badge"><%= t('site.vs') %></span>
+                                <div class="match-team right">
+                                    <div class="match-score"><%= match.status === 'upcoming' ? '' : (match.opponent_score || '-') %> <small><%= match.status === 'upcoming' ? '' : '(' + (match.opponent_overs || '-') + ')' %></small></div>
+                                    <% if (oppLogo) { %>
+                                        <img loading="lazy" class="team-logo opponent" src="<%= oppLogo %>" alt="<%= oppName %>">
+                                    <% } else { %>
+                                        <span class="team-logo opponent"><%= String(match.opponent_name || '').slice(0, 2).toUpperCase() %></span>
+                                    <% } %>
+                                </div>
+                            </div>
+                            <div class="match-names">
+                                <a href="/teams/profile/real-challenger-boys"><%= t('site.rcb_team_name') %></a>
+                                <a href="/teams/profile/<%= encodeURIComponent(slugify(match.opponent_name)) %>"><%= oppName %></a>
+                            </div>
+                            <% if (match.status === 'completed') { %>
+                                <% if (resultText) { %>
+                                    <div class="match-footer <%= normalizeBool(match.won) ? '' : 'lost' %>"><%= resultText %></div>
+                                <% } %>
+                            <% } else if (match.status === 'live' || (liveSess && liveSess.status !== 'setup')) { %>
+                                <a class="match-footer live-match-footer" href="/live-score/<%= encodeURIComponent(routeKey) %>">
+                                    <i class="fas fa-broadcast-tower"></i> <%= match.status === 'live' ? t('site.live_score.watch_live') : t('site.live_score.public_view') %>
+                                </a>
+                            <% } else { %>
+                                <div class="match-footer">📍 <%= match.venue %></div>
+                            <% } %>
+                        </div>
+                    <% } %>
+                <% } %>
+            <% } else { %>
+                <div class="card"><p class="muted"><%= t('site.no_matches') %></p></div>
+            <% } %>
+        </div>
+
+        <%- include('./partials/pagination', { paginator: matches }) %>
+    </div>
+<%- include('../partials/footer') %>

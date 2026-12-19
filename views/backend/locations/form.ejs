@@ -1,0 +1,57 @@
+<%
+  const isEdit = Boolean(locationItem && locationItem.id);
+  const locType = locationItem ? locationItem.type : defaultType;
+%>
+<%- include('../partials/layout-start', { pageTitle: isEdit ? t('site.admin.edit') : t('site.admin.location'), activeRoute: 'admin.locations.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-map-marker-alt apl-title-ico"></i> <%= isEdit ? t('site.admin.edit') : t('site.admin.location') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li><a class="apl-crumb-link" href="/admin/locations"><%= t('site.admin.location') %> /</a></li>
+            <li class="apl-crumb-current"><%= isEdit ? t('site.admin.edit') : t('site.admin.add') %></li>
+        </ol>
+    </nav>
+</div>
+
+<form method="POST" action="<%= isEdit ? ('/admin/locations/' + locationItem.id) : '/admin/locations' %>" class="apf-card">
+    <div class="apf-row">
+        <div class="apf-group">
+            <label><%= t('site.admin.name_en') %> <span class="apf-required">*</span></label>
+            <input type="text" name="name" value="<%= locationItem ? locationItem.name : '' %>" required placeholder="Enter name in English">
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.name_bn') %></label>
+            <input type="text" name="name_bn" value="<%= locationItem ? (locationItem.name_bn || '') : '' %>" placeholder="বাংলায় নাম লিখুন">
+        </div>
+    </div>
+    <div class="apf-row apf-row-3">
+        <div class="apf-group">
+            <label><%= t('site.admin.type') %> <span class="apf-required">*</span></label>
+            <select name="type" id="locType" required>
+                <option value="district" <%= locType === 'district' ? 'selected' : '' %>><%= t('site.admin.district') %></option>
+                <option value="thana" <%= locType === 'thana' ? 'selected' : '' %>><%= t('site.admin.thana') %></option>
+            </select>
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.district') %></label>
+            <select name="parent_id">
+                <option value="">-- <%= t('site.admin.select_district') %> --</option>
+                <% for (const parent of parents) { %>
+                    <option value="<%= parent.id %>" <%= locationItem && Number(locationItem.parent_id) === parent.id ? 'selected' : '' %>><%= parent.name %></option>
+                <% } %>
+            </select>
+        </div>
+        <div class="apf-group">
+            <label><%= t('site.admin.sort_order') %></label>
+            <input type="number" name="sort_order" value="<%= locationItem ? (locationItem.sort_order ?? 0) : 0 %>">
+        </div>
+    </div>
+    <div class="apf-actions">
+        <a href="/admin/locations" class="apf-cancel"><i class="fas fa-arrow-left"></i> <%= t('site.admin.cancel') %></a>
+        <button type="submit" class="apf-submit"><i class="fas fa-save"></i> <%= t('site.admin.save') %></button>
+    </div>
+</form>
+
+<%- include('../partials/layout-end') %>

@@ -1,0 +1,576 @@
+<%
+  const tr = (key, defVal) => {
+    const val = t(key);
+    return val === key ? defVal : val;
+  };
+  const displayName = store.getPlayerDisplayName(player, locale) || 'Player';
+  const displayRole = store.getPlayerDisplayRole(player, locale) || '';
+  const displayBio = store.getPlayerDisplayBio(player, locale) || '';
+  const badge = store.getPlayerBadge(player);
+  const photoUrl = store.getPlayerPhotoUrl(player);
+
+  const dobText = player.date_of_birth ? formatDate(player.date_of_birth, 'd M Y', 'en') : 'N/A';
+  const debutText = player.debut ? formatDate(player.debut, 'd M Y', 'en') : 'N/A';
+  const locationParts = [districtName, thanaName, player.nationality || 'Bangladesh'].filter(Boolean);
+  const locationText = locationParts.join(', ');
+
+  let totalMatchesBat = 0, totalInningsBat = 0, totalNotOutsBat = 0, totalRunsBat = 0;
+  let totalBallsBat = 0, highestScoreBat = 0, totalFiftiesBat = 0, totalHundredsBat = 0;
+  let totalFoursBat = 0, totalSixesBat = 0, totalDucksBat = 0;
+
+  const battingRows = (stats.batting || []).map((stat) => {
+    const matches = Number(stat.matches || 0);
+    const innings = Number(stat.innings || 0);
+    const not_outs = Number(stat.not_outs || 0);
+    const runs = Number(stat.runs || 0);
+    const hs = Number(stat.hs || 0);
+    let balls = Number(stat.balls || 0);
+    const fifties = Number(stat.fifties || 0);
+    const hundreds = Number(stat.hundreds || 0);
+    const fours = Number(stat.fours || 0);
+    const sixes = Number(stat.sixes || 0);
+    const ducks = Number(stat.ducks || 0);
+    const avg = stat.avg != null ? Number(stat.avg) : (innings > 0 ? runs / innings : 0);
+    const sr = stat.sr != null ? Number(stat.sr) : (balls > 0 ? (runs / balls) * 100 : 0);
+    if (balls === 0 && runs > 0 && sr > 0) balls = Math.round((runs * 100) / sr);
+
+    totalMatchesBat += matches;
+    totalInningsBat += innings;
+    totalNotOutsBat += not_outs;
+    totalRunsBat += runs;
+    totalBallsBat += balls;
+    totalFiftiesBat += fifties;
+    totalHundredsBat += hundreds;
+    totalFoursBat += fours;
+    totalSixesBat += sixes;
+    totalDucksBat += ducks;
+    if (hs > highestScoreBat) highestScoreBat = hs;
+
+    return {
+      label: stat.tournament_name || 'N/A',
+      matches, innings, not_outs, runs,
+      avg: avg.toFixed(2),
+      hs,
+      sr: sr.toFixed(2),
+      fifties, hundreds, ducks, fours, sixes,
+    };
+  });
+
+  const overallBatAvg = totalInningsBat > 0 ? (totalRunsBat / totalInningsBat).toFixed(2) : '0.00';
+  const overallBatSR = totalBallsBat > 0 ? ((totalRunsBat / totalBallsBat) * 100).toFixed(2) : '0.00';
+
+  let totalMatchesBow = 0, totalInningsBow = 0, totalOversBow = 0, totalBallsBow = 0;
+  let totalMaidensBow = 0, totalRunsBow = 0, totalWicketsBow = 0, totalThreesBow = 0, totalFivesBow = 0;
+  let bestBBI = '0', bestBBIW = -1, bestBBIR = Number.MAX_SAFE_INTEGER;
+
+  const bowlingRows = (stats.bowling || []).map((stat) => {
+    const matches = Number(stat.matches || 0);
+    const innings = Number(stat.innings || 0);
+    const overs = Number(stat.overs || 0);
+    const balls = Number(stat.balls || 0);
+    const maidens = Number(stat.maidens || 0);
+    const runs = Number(stat.runs || 0);
+    const wickets = Number(stat.wickets || 0);
+    const bbi = String(stat.bbi || '0');
+    const avg = stat.average != null ? Number(stat.average) : (wickets > 0 ? runs / wickets : 0);
+    const eco = stat.economy != null ? Number(stat.economy) : (overs > 0 ? runs / overs : 0);
+    const threes = Number(stat.threes || 0);
+    const fives = Number(stat.fives || 0);
+
+    totalMatchesBow += matches;
+    totalInningsBow += innings;
+    totalOversBow += overs;
+    totalBallsBow += balls;
+    totalMaidensBow += maidens;
+    totalRunsBow += runs;
+    totalWicketsBow += wickets;
+    totalThreesBow += threes;
+    totalFivesBow += fives;
+
+    const mBbi = /^(\d+)\s*[-\/]\s*(\d+)$/.exec(bbi);
+    if (mBbi) {
+      const bw = Number(mBbi[1]);
+      const br = Number(mBbi[2]);
+      if (bw > bestBBIW || (bw === bestBBIW && br < bestBBIR)) {
+        bestBBIW = bw;
+        bestBBIR = br;
+        bestBBI = bbi;
+      }
+    } else if (bbi !== '0' && bbi !== '' && bestBBI === '0') {
+      bestBBI = bbi;
+    }
+
+    return {
+      label: stat.tournament_name || 'N/A',
+      matches, innings,
+      overs: overs.toFixed(2),
+      balls, maidens, runs, wickets, bbi,
+      avg: avg.toFixed(2),
+      eco: eco.toFixed(2),
+      threes, fives,
+    };
+  });
+
+  const overallBowAvg = totalWicketsBow > 0 ? (totalRunsBow / totalWicketsBow).toFixed(2) : '0.00';
+  const overallBowEco = totalOversBow > 0 ? (totalRunsBow / totalOversBow).toFixed(2) : '0.00';
+
+  let totalMatchesField = 0, totalCatchesField = 0, totalStumpsField = 0, totalRunOutsField = 0;
+  const fieldingRows = (stats.fielding || []).map((stat) => {
+    const matches = Number(stat.matches || 0);
+    const catches = Number(stat.catches || 0);
+    const stumps = Number(stat.stumps || 0);
+    const run_outs = Number(stat.run_outs || 0);
+    totalMatchesField += matches;
+    totalCatchesField += catches;
+    totalStumpsField += stumps;
+    totalRunOutsField += run_outs;
+    return { label: stat.tournament_name || 'N/A', matches, catches, stumps, run_outs };
+  });
+
+  const heroMatches = totalMatchesBat || (player.matches_played || 0);
+  const heroRuns = totalRunsBat || (player.runs || 0);
+  const heroWickets = totalWicketsBow || (player.wickets || 0);
+  const playerSlug = store.getPlayerSlug(player);
+  const playerJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: displayName,
+    url: baseUrl + '/player/profile/' + encodeURIComponent(playerSlug),
+    image: ogImageUrl(photoUrl),
+    ...(displayRole ? { jobTitle: displayRole } : {}),
+    affiliation: { '@type': 'SportsTeam', name: t('site.rcb_team_name') },
+  };
+  const extraHead = `<script type="application/ld+json">${JSON.stringify(playerJsonLd).replace(/</g, '\\u003c')}</script>`;
+%>
+<%- include('../../partials/header', {
+  pageTitle: displayName + ' — ' + t('site.player_page.profile'),
+  metaDescription: t('site.meta.player_profile', { name: displayName }),
+  ogType: 'profile',
+  ogImage: photoUrl,
+  extraHead,
+}) %>
+<div class="profile-page-wrap">
+    <div class="profile-container">
+
+        <!-- ===== TOP SECTION ===== -->
+        <div class="profile-top">
+            <div class="bg-decoration"></div>
+
+            <div class="profile-grid">
+
+                <!-- Player Image -->
+                <div class="player-image-wrap">
+                    <div class="glow"></div>
+                    <div class="image-box">
+                        <img src="<%= photoUrl %>" alt="<%= displayName %>">
+                    </div>
+                </div>
+
+                <!-- Player Info -->
+                <div class="player-info-wrap">
+
+                    <!-- Name -->
+                    <div class="player-name-wrap">
+                        <h1><%= displayName %></h1>
+                        <div class="underline"></div>
+                    </div>
+
+                    <!-- Role Badge -->
+                    <% if (displayRole) { %>
+                        <div class="player-role-badge">
+                            <span><%= displayRole %> <% if (badge) { %> (<%= badge.toUpperCase() %>) <% } %></span>
+                        </div>
+                    <% } %>
+
+                    <!-- Style Badges -->
+                    <% if (player.batting_style || player.bowling_style || player.jersey_number) { %>
+                        <div class="style-badges">
+                            <% if (player.batting_style) { %>
+                                <span class="badge batting"><%= player.batting_style %></span>
+                            <% } %>
+                            <% if (player.bowling_style) { %>
+                                <span class="badge bowling"><%= player.bowling_style %></span>
+                            <% } %>
+                            <% if (player.jersey_number) { %>
+                                <span class="badge bowling">#<%= player.jersey_number %></span>
+                            <% } %>
+                        </div>
+                    <% } %>
+
+                    <!-- Location -->
+                    <p class="player-location">
+                        <svg fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" />
+                        </svg>
+                        <%= locationText %>
+                    </p>
+
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px;">
+                        <% const shareProfileUrl = baseUrl + '/player/profile/' + encodeURIComponent(playerSlug); %>
+                        <button type="button" data-share-url="<%= shareProfileUrl %>" onclick="navigator.clipboard?.writeText(this.dataset.shareUrl);this.textContent='Copied Link!';"
+                                style="padding:6px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;font-size:12px;font-weight:600;cursor:pointer;">
+                            Copy Share Link
+                        </button>
+                        <a href="https://wa.me/?text=<%= encodeURIComponent(shareProfileUrl) %>" target="_blank" rel="noopener"
+                           style="padding:6px 12px;border-radius:8px;background:#16a34a;color:#fff;font-size:12px;font-weight:600;text-decoration:none;">
+                            WhatsApp
+                        </a>
+                        <a href="https://www.facebook.com/sharer/sharer.php?u=<%= encodeURIComponent(shareProfileUrl) %>" target="_blank" rel="noopener"
+                           style="padding:6px 12px;border-radius:8px;background:#1877f2;color:#fff;font-size:12px;font-weight:600;text-decoration:none;">
+                            Facebook
+                        </a>
+                        <a href="/share-preview?path=<%= encodeURIComponent('/player/profile/' + playerSlug) %>"
+                           style="padding:6px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(15,23,42,.45);color:#fff;font-size:12px;font-weight:600;text-decoration:none;">
+                            Share Preview
+                        </a>
+                    </div>
+
+                    <!-- Details Grid -->
+                    <div class="details-grid">
+                        <div class="detail-card">
+                            <div class="label"><%= tr('site.player_page.full_name', 'Full Name') %></div>
+                            <div class="value"><%= displayName %></div>
+                        </div>
+                        <div class="detail-card">
+                            <div class="label"><%= tr('site.dob', 'Date of Birth') %></div>
+                            <div class="value"><%= dobText %></div>
+                        </div>
+                        <div class="detail-card">
+                            <div class="label"><%= tr('site.debut', 'Debut') %></div>
+                            <div class="value"><%= debutText %></div>
+                        </div>
+                    </div>
+
+                    <!-- Stats Cards -->
+                    <div class="stats-grid-cards">
+                        <div class="stat-card-item">
+                            <div class="hover-bg rose"></div>
+                            <div class="content">
+                                <div class="icon-wrap">
+                                    <div class="icon-box teal">
+                                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                        </svg>
+                                    </div>
+                                </div>
+                                <div class="stat-number teal"><%= heroMatches %></div>
+                                <div class="stat-label rose"><%= tr('site.matches', 'Matches') %></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card-item">
+                            <div class="hover-bg sky"></div>
+                            <div class="content">
+                                <div class="icon-wrap">
+                                    <div class="icon-box red">
+                                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                                        </svg>
+                                    </div>
+                                </div>
+                                <div class="stat-number red"><%= heroRuns %></div>
+                                <div class="stat-label sky"><%= tr('site.runs', 'Runs') %></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card-item">
+                            <div class="hover-bg amber"></div>
+                            <div class="content">
+                                <div class="icon-wrap">
+                                    <div class="icon-box amber">
+                                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
+                                        </svg>
+                                    </div>
+                                </div>
+                                <div class="stat-number amber"><%= heroWickets %></div>
+                                <div class="stat-label amber"><%= tr('site.wickets', 'Wickets') %></div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== ABOUT SECTION ===== -->
+        <% if (displayBio) { %>
+            <div class="about-section">
+                <div class="heading">
+                    <h2><%= tr('site.about_player', 'About Player') %> <span></span></h2>
+                </div>
+                <div class="content">
+                    <div class="bio-text" id="playerBioText"><%- nl2br(displayBio) %></div>
+                    <button type="button" class="bio-toggle" id="playerBioToggle" aria-expanded="false" aria-controls="playerBioText" hidden>
+                        <span class="bio-more"><%= tr('site.see_more', 'See more') %></span>
+                        <span class="bio-less" hidden><%= tr('site.see_less', 'See less') %></span>
+                    </button>
+                </div>
+            </div>
+        <% } %>
+
+        <!-- ===== STATISTICS ===== -->
+        <div class="stats-header">
+            <div class="wrapper">
+                <h2><%= tr('site.statistics', 'Statistics') %> <span></span></h2>
+            </div>
+        </div>
+
+        <!-- ===== TABS & TABLES ===== -->
+        <div class="tabs-wrapper" id="playerProfileTabs">
+
+            <!-- Tab Buttons -->
+            <div class="tab-buttons">
+                <button type="button" class="tab-btn active" data-tab="batting"><%= tr('site.batting', 'Batting') %></button>
+                <button type="button" class="tab-btn" data-tab="bowling"><%= tr('site.bowling', 'Bowling') %></button>
+                <button type="button" class="tab-btn" data-tab="fielding"><%= tr('site.fielding', 'Fielding') %></button>
+            </div>
+
+            <!-- ===== BATTING TAB ===== -->
+            <div class="tab-panel active" data-panel="batting">
+                <div class="table-wrap">
+                    <div class="summary-cards">
+                        <div class="summary-card teal">
+                            <span class="label"><%= tr('site.matches', 'Matches') %></span>
+                            <span class="number"><%= totalMatchesBat %></span>
+                        </div>
+                        <div class="summary-card amber">
+                            <span class="label"><%= tr('site.runs', 'Runs') %></span>
+                            <span class="number"><%= totalRunsBat %></span>
+                        </div>
+                        <div class="summary-card purple">
+                            <span class="label"><%= tr('site.highest_score', 'Highest Score') %></span>
+                            <span class="number"><%= highestScoreBat %></span>
+                        </div>
+                        <div class="summary-card indigo">
+                            <span class="label"><%= tr('site.average', 'Average') %></span>
+                            <span class="number"><%= overallBatAvg %></span>
+                        </div>
+                    </div>
+
+                    <% if (battingRows.length > 0) { %>
+                        <table class="stats-table">
+                            <thead>
+                                <tr>
+                                    <th><%= tr('site.year', 'Year') %></th>
+                                    <th class="center"><%= tr('site.m', 'M') %></th>
+                                    <th class="center"><%= tr('site.innings', 'Inns') %></th>
+                                    <th class="center"><%= tr('site.not_out', 'NO') %></th>
+                                    <th class="center"><%= tr('site.runs', 'Runs') %></th>
+                                    <th class="center"><%= tr('site.avg', 'Avg') %></th>
+                                    <th class="center"><%= tr('site.hs', 'HS') %></th>
+                                    <th class="center"><%= tr('site.sr', 'S/R') %></th>
+                                    <th class="center"><%= tr('site.fifties', '50s') %></th>
+                                    <th class="center"><%= tr('site.hundreds', '100s') %></th>
+                                    <th class="center"><%= tr('site.ducks', 'Duck') %></th>
+                                    <th class="center"><%= tr('site.fours', '4s') %></th>
+                                    <th class="center"><%= tr('site.sixes', '6s') %></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% for (const row of battingRows) { %>
+                                    <tr>
+                                        <td><%= row.label %></td>
+                                        <td class="center"><%= row.matches %></td>
+                                        <td class="center"><%= row.innings %></td>
+                                        <td class="center"><%= row.not_outs %></td>
+                                        <td class="center highlight"><%= row.runs %></td>
+                                        <td class="center"><%= row.avg %></td>
+                                        <td class="center"><span class="hs-badge"><%= row.hs %></span></td>
+                                        <td class="center"><%= row.sr %></td>
+                                        <td class="center"><%= row.fifties %></td>
+                                        <td class="center"><%= row.hundreds %></td>
+                                        <td class="center"><%= row.ducks %></td>
+                                        <td class="center"><%= row.fours %></td>
+                                        <td class="center"><%= row.sixes %></td>
+                                    </tr>
+                                <% } %>
+                                <tr class="overall-row">
+                                    <td><strong><%= tr('site.overall', 'Overall') %></strong></td>
+                                    <td class="center"><%= totalMatchesBat %></td>
+                                    <td class="center"><%= totalInningsBat %></td>
+                                    <td class="center"><%= totalNotOutsBat %></td>
+                                    <td class="center highlight"><%= totalRunsBat %></td>
+                                    <td class="center"><%= overallBatAvg %></td>
+                                    <td class="center"><%= highestScoreBat %></td>
+                                    <td class="center"><%= overallBatSR %></td>
+                                    <td class="center"><%= totalFiftiesBat %></td>
+                                    <td class="center"><%= totalHundredsBat %></td>
+                                    <td class="center"><%= totalDucksBat %></td>
+                                    <td class="center"><%= totalFoursBat %></td>
+                                    <td class="center"><%= totalSixesBat %></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    <% } else { %>
+                        <div class="no-data"><%= tr('site.no_batting_stats', 'No batting statistics available.') %></div>
+                    <% } %>
+                </div>
+            </div>
+
+            <!-- ===== BOWLING TAB ===== -->
+            <div class="tab-panel" data-panel="bowling">
+                <div class="table-wrap">
+                    <div class="summary-cards">
+                        <div class="summary-card indigo">
+                            <span class="label"><%= tr('site.wickets', 'Wickets') %></span>
+                            <span class="number"><%= totalWicketsBow %></span>
+                        </div>
+                        <div class="summary-card purple">
+                            <span class="label"><%= tr('site.best_bowling', 'Best Bowling') %></span>
+                            <span class="number"><%= bestBBI %></span>
+                        </div>
+                        <div class="summary-card pink">
+                            <span class="label"><%= tr('site.economy', 'Economy') %></span>
+                            <span class="number"><%= overallBowEco %></span>
+                        </div>
+                        <div class="summary-card rose">
+                            <span class="label"><%= tr('site.five_wickets', '5 Wickets') %></span>
+                            <span class="number"><%= totalFivesBow %></span>
+                        </div>
+                    </div>
+
+                    <% if (bowlingRows.length > 0) { %>
+                        <table class="stats-table">
+                            <thead>
+                                <tr>
+                                    <th><%= tr('site.year', 'Year') %></th>
+                                    <th class="center"><%= tr('site.m', 'M') %></th>
+                                    <th class="center"><%= tr('site.innings', 'Inns') %></th>
+                                    <th class="center"><%= tr('site.overs', 'Overs') %></th>
+                                    <th class="center"><%= tr('site.balls', 'Balls') %></th>
+                                    <th class="center"><%= tr('site.maidens', 'Mdns') %></th>
+                                    <th class="center"><%= tr('site.runs', 'Runs') %></th>
+                                    <th class="center"><%= tr('site.wickets', 'Wkts') %></th>
+                                    <th class="center"><%= tr('site.bbi', 'BBI') %></th>
+                                    <th class="center"><%= tr('site.avg', 'Avg') %></th>
+                                    <th class="center"><%= tr('site.economy', 'Economy') %></th>
+                                    <th class="center"><%= tr('site.three_wickets', '3w') %></th>
+                                    <th class="center"><%= tr('site.five_wickets_short', '5w') %></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% for (const row of bowlingRows) { %>
+                                    <tr>
+                                        <td><%= row.label %></td>
+                                        <td class="center"><%= row.matches %></td>
+                                        <td class="center"><%= row.innings %></td>
+                                        <td class="center"><%= row.overs %></td>
+                                        <td class="center"><%= row.balls %></td>
+                                        <td class="center"><%= row.maidens %></td>
+                                        <td class="center"><%= row.runs %></td>
+                                        <td class="center highlight-indigo"><%= row.wickets %></td>
+                                        <td class="center"><span class="bbi-badge"><%= row.bbi %></span></td>
+                                        <td class="center"><%= row.avg %></td>
+                                        <td class="center"><%= row.eco %></td>
+                                        <td class="center"><%= row.threes %></td>
+                                        <td class="center"><%= row.fives %></td>
+                                    </tr>
+                                <% } %>
+                                <tr class="overall-row">
+                                    <td><strong><%= tr('site.overall', 'Overall') %></strong></td>
+                                    <td class="center"><%= totalMatchesBow %></td>
+                                    <td class="center"><%= totalInningsBow %></td>
+                                    <td class="center"><%= totalOversBow.toFixed(2) %></td>
+                                    <td class="center"><%= totalBallsBow %></td>
+                                    <td class="center"><%= totalMaidensBow %></td>
+                                    <td class="center"><%= totalRunsBow %></td>
+                                    <td class="center highlight-indigo"><%= totalWicketsBow %></td>
+                                    <td class="center"><span class="bbi-badge"><%= bestBBI %></span></td>
+                                    <td class="center"><%= overallBowAvg %></td>
+                                    <td class="center"><%= overallBowEco %></td>
+                                    <td class="center"><%= totalThreesBow %></td>
+                                    <td class="center"><%= totalFivesBow %></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    <% } else { %>
+                        <div class="no-data"><%= tr('site.no_bowling_stats', 'No bowling statistics available.') %></div>
+                    <% } %>
+                </div>
+            </div>
+
+            <!-- ===== FIELDING TAB ===== -->
+            <div class="tab-panel" data-panel="fielding">
+                <div class="table-wrap">
+                    <div class="summary-cards">
+                        <div class="summary-card emerald">
+                            <span class="label"><%= tr('site.catches', 'Catches') %></span>
+                            <span class="number"><%= totalCatchesField %></span>
+                        </div>
+                        <div class="summary-card green">
+                            <span class="label"><%= tr('site.stumps', 'Stumps') %></span>
+                            <span class="number"><%= totalStumpsField %></span>
+                        </div>
+                        <div class="summary-card teal">
+                            <span class="label"><%= tr('site.run_out', 'Run Outs') %></span>
+                            <span class="number"><%= totalRunOutsField %></span>
+                        </div>
+                    </div>
+
+                    <% if (fieldingRows.length > 0) { %>
+                        <table class="stats-table">
+                            <thead>
+                                <tr>
+                                    <th><%= tr('site.year', 'Year') %></th>
+                                    <th class="center"><%= tr('site.m', 'M') %></th>
+                                    <th class="center"><%= tr('site.catches', 'Catches') %></th>
+                                    <th class="center"><%= tr('site.stumps', 'Stumps') %></th>
+                                    <th class="center"><%= tr('site.run_out', 'Run Outs') %></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% for (const row of fieldingRows) { %>
+                                    <tr>
+                                        <td><%= row.label %></td>
+                                        <td class="center"><%= row.matches %></td>
+                                        <td class="center highlight-emerald"><%= row.catches %></td>
+                                        <td class="center"><%= row.stumps %></td>
+                                        <td class="center"><%= row.run_outs %></td>
+                                    </tr>
+                                <% } %>
+                                <tr class="overall-row">
+                                    <td><strong><%= tr('site.overall', 'Overall') %></strong></td>
+                                    <td class="center"><%= totalMatchesField %></td>
+                                    <td class="center highlight-emerald"><%= totalCatchesField %></td>
+                                    <td class="center"><%= totalStumpsField %></td>
+                                    <td class="center"><%= totalRunOutsField %></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    <% } else { %>
+                        <div class="no-data"><%= tr('site.no_fielding_stats', 'No fielding statistics available.') %></div>
+                    <% } %>
+                </div>
+            </div>
+
+        </div>
+
+        <p style="margin-top: 2rem; text-align: center;">
+            <a href="/players" class="btn btn-outline"><%= tr('site.back_to_players', 'Back to Players') %></a>
+        </p>
+
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const root = document.getElementById('playerProfileTabs');
+    if (!root) return;
+    const buttons = root.querySelectorAll('.tab-btn[data-tab]');
+    const panels  = root.querySelectorAll('.tab-panel[data-panel]');
+
+    buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const target = btn.getAttribute('data-tab');
+            buttons.forEach(function (b) {
+                b.classList.toggle('active', b === btn);
+            });
+            panels.forEach(function (p) {
+                p.classList.toggle('active', p.getAttribute('data-panel') === target);
+            });
+        });
+    });
+});
+</script>
+<%- include('../../partials/footer') %>

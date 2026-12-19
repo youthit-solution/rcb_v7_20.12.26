@@ -1,0 +1,2 @@
+<?php echo $__env->make('frontend.partials.pagination', ['paginator' => $paginator], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+<?php /**PATH /home/youthits/rcb.com.bd/resources/views/backend/partials/pagination.blade.php ENDPATH**/ ?>

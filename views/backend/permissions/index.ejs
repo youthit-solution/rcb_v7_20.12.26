@@ -1,0 +1,40 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.permissions'), activeRoute: 'admin.permissions.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-key apl-title-ico"></i> <%= t('site.admin.permissions') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.permissions') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-card">
+    <div class="apl-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th><%= t('site.admin.name_en') %></th>
+                    <th><%= t('site.admin.name_bn') %></th>
+                    <th>Slug</th>
+                    <th><%= t('site.admin.sort_order') %></th>
+                </tr>
+            </thead>
+            <tbody>
+                <% for (let i = 0; i < permissions.length; i++) { const p = permissions[i]; %>
+                    <tr>
+                        <td><%= i + 1 %></td>
+                        <td><div class="apl-pname"><%= p.name %></div></td>
+                        <td class="apl-muted"><%= p.name_bn || '—' %></td>
+                        <td class="apl-muted"><code><%= p.slug %></code></td>
+                        <td class="apl-muted"><%= p.sort_order %></td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<%- include('../partials/layout-end') %>

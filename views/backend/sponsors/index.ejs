@@ -1,0 +1,108 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.sponsors'), activeRoute: 'admin.sponsors.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-handshake apl-title-ico"></i> <%= t('site.admin.sponsors') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.sponsors') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/sponsors" class="apl-tab active"><i class="fas fa-list"></i> <%= t('site.admin.manage_sponsors') %></a>
+        <a href="/admin/sponsors/create" class="apl-tab"><i class="fas fa-plus-circle"></i> <%= t('site.admin.add_sponsor') %></a>
+    </div>
+    <div class="apl-tabs-actions">
+        <a href="/admin/sponsors/create" class="apl-addbtn"><i class="fas fa-plus-circle"></i> <%= t('site.admin.add_sponsor') %></a>
+    </div>
+</div>
+
+<div class="apl-card">
+    <div class="apl-filter-row">
+        <div class="apl-filters">
+            <label for="sponsorLimit" class="apl-label"><%= t('site.admin.show') %></label>
+            <select id="sponsorLimit" class="apl-entries-select">
+                <% for (const opt of [10, 25, 50, 100]) { %>
+                    <option value="<%= opt %>" <%= Number(filterLimit) === opt ? 'selected' : '' %>><%= opt %></option>
+                <% } %>
+            </select>
+            <span class="apl-label"><%= t('site.admin.entries') %></span>
+        </div>
+        <div class="apl-search-wrap">
+            <i class="fas fa-search"></i>
+            <input type="search" id="sponsorSearch" class="apl-search-input" placeholder="<%= t('site.admin.search_by_name') %>" value="<%= filterSearch %>">
+        </div>
+    </div>
+
+    <div class="apl-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th><%= t('site.admin.logo') %></th>
+                    <th><%= t('site.admin.name') %></th>
+                    <th><%= t('site.admin.website') %></th>
+                    <th><%= t('site.admin.sort_order') %></th>
+                    <th><%= t('site.admin.action') %></th>
+                </tr>
+            </thead>
+            <tbody id="sponsorTableBody">
+                <% if (sponsors.items.length) { %>
+                    <% sponsors.items.forEach((sponsor, idx) => { %>
+                        <tr>
+                            <td><%= sponsors.firstItem + idx %></td>
+                            <td>
+                                <% if (sponsor.logo) { %>
+                                    <img src="<%= normalizeAssetPath(sponsor.logo) %>" class="apl-avatar" alt="<%= sponsor.name %>">
+                                <% } else { %>
+                                    <div class="apl-avatar-placeholder"><i class="fas fa-handshake"></i></div>
+                                <% } %>
+                            </td>
+                            <td>
+                                <div class="apl-pname"><%= sponsor.name %></div>
+                                <% if (sponsor.name_bn) { %><div class="apl-psub"><%= sponsor.name_bn %></div><% } %>
+                            </td>
+                            <td class="apl-muted"><%= sponsor.website || '—' %></td>
+                            <td><span class="apl-role-badge"><%= sponsor.sort_order ?? 0 %></span></td>
+                            <td>
+                                <div class="apl-acts">
+                                    <a href="/admin/sponsors/<%= sponsor.id %>/edit" class="apl-act apl-act-edit" title="<%= t('site.admin.edit') %>">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"/><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z"/><path d="M16 5l3 3"/></svg>
+                                    </a>
+                                    <form method="POST" action="/admin/sponsors/<%= sponsor.id %>/delete" class="apl-act-form" data-confirm="<%= t('site.admin.delete_confirm') %>">
+                                        <button type="submit" class="apl-act apl-act-delete" title="<%= t('site.admin.delete') %>">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="6" class="apl-empty">
+                            <i class="fas fa-handshake"></i>
+                            <p><%= t('site.admin.no_sponsors') %></p>
+                        </td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="apl-foot">
+        <div id="sponsorEntriesInfo">
+            <p class="apl-info">
+                <%= t('site.admin.showing') %> <span><%= sponsors.firstItem || 0 %></span>
+                <%= t('site.admin.to') %> <span><%= sponsors.lastItem || 0 %></span>
+                <%= t('site.admin.of') %> <span><%= sponsors.total %></span> <%= t('site.admin.entries') %>
+            </p>
+        </div>
+        <div id="sponsorPaginationNav"><%- include('../partials/pagination', { paginator: sponsors }) %></div>
+    </div>
+</div>
+
+<%- include('../partials/layout-end') %>

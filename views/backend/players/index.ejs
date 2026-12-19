@@ -1,0 +1,196 @@
+<%- include('../partials/layout-start', { pageTitle: t('site.admin.players'), activeRoute: 'admin.players.index' }) %>
+
+<div class="apl-head">
+    <h2 class="apl-title"><i class="fas fa-users apl-title-ico"></i> <%= t('site.admin.players') %></h2>
+    <nav>
+        <ol class="apl-crumb">
+            <li><a class="apl-crumb-link" href="/admin"><%= t('site.admin.dashboard') %> /</a></li>
+            <li class="apl-crumb-current"><%= t('site.admin.players') %></li>
+        </ol>
+    </nav>
+</div>
+
+<div class="apl-tabs-row">
+    <div class="apl-tabs">
+        <a href="/admin/players" class="apl-tab active">
+            <i class="fas fa-list"></i> <%= t('site.admin.manage_players') %>
+        </a>
+        <a href="/admin/players/create" class="apl-tab">
+            <i class="fas fa-plus-circle"></i> <%= t('site.admin.add_player') %>
+        </a>
+    </div>
+    <div class="apl-tabs-actions">
+        <a href="/admin/players/export<%= exportQuery ? ('?' + exportQuery) : '' %>" class="apl-exportbtn" id="aplExport">
+            <i class="fas fa-download"></i> <%= t('site.admin.export_excel') %>
+        </a>
+        <a href="/admin/players/create" class="apl-addbtn">
+            <i class="fas fa-plus-circle"></i> <%= t('site.admin.add_player') %>
+        </a>
+    </div>
+</div>
+
+<div class="apl-card">
+    <div class="apl-filter-row">
+        <div class="apl-filters">
+            <label for="aplLimit" class="apl-label"><%= t('site.admin.show') %></label>
+            <select id="aplLimit" class="apl-entries-select">
+                <% for (const opt of [10, 25, 50, 100]) { %>
+                    <option value="<%= opt %>" <%= Number(filterLimit) === opt ? 'selected' : '' %>><%= opt %></option>
+                <% } %>
+            </select>
+            <span class="apl-label"><%= t('site.admin.entries') %></span>
+            <span class="apl-divider"></span>
+            <select id="aplRole" class="apl-filter-select">
+                <option value=""><%= t('site.admin.all_roles') %></option>
+                <% for (const role of ['Batsman', 'Bowler', 'All-rounder', 'Wicketkeeper']) { %>
+                    <option value="<%= role %>" <%= filterRole === role ? 'selected' : '' %>><%= role %></option>
+                <% } %>
+            </select>
+            <select id="aplTeam" class="apl-filter-select">
+                <option value=""><%= t('site.admin.all_teams') %></option>
+                <% for (const team of teams) { %>
+                    <option value="<%= team.id %>" <%= Number(filterTeam) === team.id ? 'selected' : '' %>><%= store.getTeamDisplayName(team, locale) %></option>
+                <% } %>
+            </select>
+            <select id="aplStatus" class="apl-filter-select">
+                <option value=""><%= t('site.admin.all_status') %></option>
+                <option value="1" <%= filterStatus === '1' ? 'selected' : '' %>><%= t('site.admin.active') %></option>
+                <option value="0" <%= filterStatus === '0' ? 'selected' : '' %>><%= t('site.admin.inactive') %></option>
+            </select>
+        </div>
+        <div class="apl-search-wrap">
+            <i class="fas fa-search"></i>
+            <input type="search" id="aplSearch" class="apl-search-input" placeholder="<%= t('site.admin.search_by_name') %>" value="<%= filterSearch %>">
+        </div>
+    </div>
+
+    <div class="apl-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th><%= t('site.admin.image') %></th>
+                    <th><%= t('site.admin.name_en') %></th>
+                    <th><%= t('site.admin.name_bn') %></th>
+                    <th class="apl-player-middle-col"><%= t('site.admin.dob') %></th>
+                    <th class="apl-player-middle-col"><%= t('site.admin.playing_role') %></th>
+                    <th class="apl-player-toggle-col"><%= t('site.admin.status') %></th>
+                    <th class="apl-player-toggle-col"><%= t("site.admin.frontend_show") %></th>
+                    <th><%= t('site.admin.action') %></th>
+                </tr>
+            </thead>
+            <tbody id="aplTableBody">
+                <% if (players.items.length) { %>
+                    <% players.items.forEach((player, idx) => { %>
+                        <tr>
+                            <td><%= players.firstItem + idx %></td>
+                            <td>
+                                <div class="apl-avatar-wrap">
+                                    <% if (player.photo) { %>
+                                        <img src="<%= normalizeAssetPath(player.photo) %>" class="apl-avatar" alt="<%= player.name %>">
+                                    <% } else { %>
+                                        <div class="apl-avatar-placeholder"><i class="fas fa-user"></i></div>
+                                    <% } %>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="apl-pname"><%= player.name %></div>
+                                <% if (player.player_tag) { %>
+                                    <div class="apl-psub"><%= player.player_tag %></div>
+                                <% } else if (player.jersey_number) { %>
+                                    <div class="apl-psub">#<%= player.jersey_number %></div>
+                                <% } %>
+                            </td>
+                            <td class="apl-muted"><%= player.name_bn || '—' %></td>
+                            <td class="apl-muted apl-player-middle-col"><%= player.date_of_birth ? formatDate(player.date_of_birth, 'd M Y', 'en') : '—' %></td>
+                            <td class="apl-player-middle-col"><span class="apl-role-badge"><%= player.role || '—' %></span></td>
+                            <td class="apl-player-toggle-col">
+                                <%- include('../partials/status-switch', {
+                                    statusResource: 'players',
+                                    statusId: player.id,
+                                    statusActive: Boolean(normalizeBool(player.status)),
+                                    statusActiveLabel: t('site.admin.active'),
+                                    statusInactiveLabel: t('site.admin.inactive'),
+                                }) %>
+                            </td>
+                            <td class="apl-player-toggle-col">
+                                <%- include('../partials/status-switch', {
+                                    statusResource: 'player-frontend',
+                                    statusId: player.id,
+                                    statusActive: Boolean(normalizeBool(player.frontend_show)),
+                                    statusActiveLabel: t('site.admin.show'),
+                                    statusInactiveLabel: t('site.admin.not_show'),
+                                }) %>
+                            </td>
+                            <td>
+                                <details class="apl-action-dropdown">
+                                    <summary class="apl-action-trigger" aria-label="<%= t('site.admin.action') %>" title="<%= t('site.admin.action') %>">
+                                        <i class="fas fa-ellipsis-vertical" aria-hidden="true"></i>
+                                    </summary>
+                                    <div class="apl-action-menu-panel">
+                                        <a href="/player/profile/<%= encodeURIComponent(store.getPlayerSlug(player)) %>" target="_blank" rel="noopener" class="apl-action-item">
+                                            <i class="fas fa-eye" aria-hidden="true"></i>
+                                            <span><%= t('site.admin.view') %></span>
+                                        </a>
+                                        <a href="/admin/players/<%= player.id %>/edit" class="apl-action-item">
+                                            <i class="fas fa-pen-to-square" aria-hidden="true"></i>
+                                            <span><%= t('site.admin.edit') %></span>
+                                        </a>
+                                        <form method="POST" action="/admin/players/<%= player.id %>/delete" class="apl-action-menu-form" data-confirm="<%= t('site.admin.delete_confirm') %>">
+                                            <button type="submit" class="apl-action-item is-danger">
+                                                <i class="fas fa-trash" aria-hidden="true"></i>
+                                                <span><%= t('site.admin.delete') %></span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="9" class="apl-empty">
+                            <i class="fas fa-users"></i>
+                            <p><%= t('site.admin.no_players') %></p>
+                        </td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="apl-foot">
+        <div id="aplEntriesInfo">
+            <p class="apl-info">
+                <%= t('site.admin.showing') %>
+                <span><%= players.firstItem || 0 %></span>
+                <%= t('site.admin.to') %>
+                <span><%= players.lastItem || 0 %></span>
+                <%= t('site.admin.of') %>
+                <span><%= players.total %></span>
+                <%= t('site.admin.entries') %>
+            </p>
+        </div>
+        <div id="aplPaginationNav">
+            <%- include('../partials/pagination', { paginator: players }) %>
+        </div>
+    </div>
+</div>
+
+<script>
+adminLiveTable({
+    search: 'aplSearch',
+    triggers: ['aplRole', 'aplStatus', 'aplTeam', 'aplLimit'],
+    queryParams: [['search', 'aplSearch'], ['role', 'aplRole'], ['status', 'aplStatus'], ['team', 'aplTeam']],
+    limit: 'aplLimit',
+    pairs: [
+        ['#aplTableBody', '#aplTableBody'],
+        ['#aplPaginationNav', '#aplPaginationNav'],
+        ['#aplEntriesInfo', '#aplEntriesInfo']
+    ],
+    exportBtn: 'aplExport',
+    exportUrl: '/admin/players/export'
+});
+</script>
+
+<%- include('../partials/layout-end') %>
